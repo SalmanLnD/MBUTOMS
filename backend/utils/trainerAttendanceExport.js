@@ -176,6 +176,7 @@ export const buildTrainerAttendanceExportPayload = async () => {
     fieldHeader.push(...DAILY_FIELDS);
   });
 
+  const authoritativeDates = [];
   const exportRows = trainerRows.map((trainer) => {
       const trainerId = trainer._id.toString();
       const values = [trainer.name || '', trainer.employeeId || ''];
@@ -183,6 +184,9 @@ export const buildTrainerAttendanceExportPayload = async () => {
         const key = `${trainerId}|${dateKey}`;
         const log = logsByTrainerDate.get(key);
         const onLeave = fullDayLeaveKeys.has(key);
+        if (log && trainer.employeeId) {
+          authoritativeDates.push({ employeeId: trainer.employeeId, date: dateKey });
+        }
         const [year, month, day] = dateKey.split('-').map(Number);
         const date = new Date(Date.UTC(year, month - 1, day));
         const isSunday = isAttendanceSundayDate(date);
@@ -235,6 +239,9 @@ export const buildTrainerAttendanceExportPayload = async () => {
             classHandlingHours = applied.classHandlingHours;
           }
         } else if (onLeave) {
+          if (!log && trainer.employeeId) {
+            authoritativeDates.push({ employeeId: trainer.employeeId, date: dateKey });
+          }
           const weekday = new Date(`${dateKey}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' });
           const replacementRequired = hasUncancelledClassOnDate(schedulesByTrainer.get(trainerId) || [], dateKey, weekday, cancellationMap);
           attendanceType = breakDateKeys.has(key) ? TRAINER_ATTENDANCE_TYPES.BREAK
@@ -296,7 +303,7 @@ export const buildTrainerAttendanceExportPayload = async () => {
   return {
     syncVersion: 2,
     inactiveEmployeeIds: (await Trainer.find({ status: { $ne: 'active' } }).select('employeeId').lean()).map(trainer => String(trainer.employeeId)),
-    authoritativeDates: logs.map(log => ({ employeeId: trainerRows.find(trainer => String(trainer._id) === String(log.trainer))?.employeeId, date: toAttendanceDateKey(log.date) })).filter(row => row.employeeId),
+    authoritativeDates,
     sheetName: 'Trainer Attendance from July 13',
     dateGroupSize: DAILY_FIELDS.length,
     frozenRows: 2,

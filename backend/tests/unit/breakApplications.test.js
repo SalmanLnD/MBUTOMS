@@ -70,6 +70,10 @@ test('approved break overrides saved leave, Sunday and holiday in grid and expor
   assert.ok(sunday >= 2);
   assert.equal(output.rows[2][sunday], 'Break');
   assert.equal(output.rows[2][sunday + 4], 'Break');
+  assert.deepEqual(output.authoritativeDates, [
+    { employeeId: '100', date: '2026-10-18' },
+    { employeeId: '100', date: '2026-10-19' },
+  ]);
   approved = false;
   const cancelled = await buildTrainerAttendanceGridPayload({ month: '2026-10', user: { role: 'admin' }, refresh: true });
   assert.notEqual(cancelled.rows[0].days['2026-10-18'].attendanceType, 'break');
