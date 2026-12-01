@@ -1,5 +1,6 @@
 import Schedule from '../models/Schedule.js';
 import Trainer from '../models/Trainer.js';
+import { filterSchedulesActiveOnDate } from './activeSchedulesForDate.js';
 
 /** Direct ownership codes only — excludes fuzzy legacy name mappings. */
 export const getOwnedScheduleCodes = (trainer) => {
@@ -38,10 +39,19 @@ export const trainerIdsWithOwnedSlots = async (trainers) => {
   return busyTrainerIds;
 };
 
-export const trainerHasOwnedSlots = async (trainer) => {
+export const trainerHasOwnedSlots = async (trainer, referenceDate) => {
   const codes = getOwnedScheduleCodes(trainer);
   if (!codes.length) return false;
-  return Boolean(await Schedule.exists({ trainerCode: { $in: codes } }));
+  const ownedSlots = { trainerCode: { $in: codes } };
+  if (!referenceDate) return Boolean(await Schedule.exists(ownedSlots));
+
+  const schedules = await Schedule.find({
+    ...ownedSlots,
+    $or: [{ ownershipStartDate: null }, { ownershipStartDate: { $lte: referenceDate } }],
+  }).select('subject subjectCode isSpecial specialStartDate specialEndDate').lean();
+
+  const activeSchedules = await filterSchedulesActiveOnDate(schedules, referenceDate);
+  return activeSchedules.length > 0;
 };
 
 export const listReplacementCandidates = async ({

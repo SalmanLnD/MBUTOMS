@@ -73,7 +73,11 @@ const finalizeExitTransfer = async ({
     return res.status(409).json({ message: 'This trainer has already exited or transferred' });
   }
 
-  const hasAssignedClasses = await trainerHasOwnedSlots(sourceTrainer);
+  const exitDate = normalizeAttendanceDate(resignationDate);
+  if (Number.isNaN(exitDate.getTime())) {
+    return res.status(400).json({ message: 'Enter a valid last working date.' });
+  }
+  const hasAssignedClasses = await trainerHasOwnedSlots(sourceTrainer, mode === 'relocate' ? exitDate : undefined);
   const requiresPermanentReplacement = shouldRequirePermanentReplacement({
     mode,
     hasAssignedClasses,
@@ -81,12 +85,13 @@ const finalizeExitTransfer = async ({
 
   if (requiresPermanentReplacement && !successorTrainerId) {
     return res.status(400).json({
-      message: 'A permanent replacement trainer is required because this trainer still has assigned classes.',
+      message: mode === 'relocate'
+        ? 'A permanent replacement trainer is required because this trainer has active classes on the last working date.'
+        : 'A permanent replacement trainer is required because this trainer still has assigned classes.',
     });
   }
 
   if (!successorTrainerId) {
-    const exitDate = normalizeAttendanceDate(resignationDate);
     const finalEmploymentStatus = mode === 'relocate' ? 'relocated' : 'resigned';
     await Trainer.updateOne(
       { _id: sourceTrainer._id },
@@ -110,7 +115,9 @@ const finalizeExitTransfer = async ({
       .lean();
 
     return res.json({
-      message: `${sourceTrainer.name} marked as ${mode === 'relocate' ? 'relocated' : 'resigned'} without a permanent replacement because no timetable classes remain.`,
+      message: mode === 'relocate'
+        ? `${sourceTrainer.name} marked as relocated without a permanent replacement because no classes are active on the last working date.`
+        : `${sourceTrainer.name} marked as resigned without a permanent replacement because no timetable classes remain.`,
       transfer: { mode, schedulesTransferred: 0, subjectsTransferred: 0 },
       trainer: await projectTrainerAcademicSubjects(updatedSource),
       successor: null,
@@ -123,7 +130,7 @@ const finalizeExitTransfer = async ({
     sourceTrainer,
     successorTrainer,
     mode: mode === 'relocate' ? 'relocation' : 'resignation',
-    resignationDate: normalizeAttendanceDate(resignationDate),
+    resignationDate: exitDate,
   });
 
   const updatedSource = await Trainer.findById(sourceTrainer._id)

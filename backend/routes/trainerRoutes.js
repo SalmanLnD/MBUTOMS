@@ -25,6 +25,13 @@ const resignValidation = [
   body('resignationDate').isISO8601().withMessage('Resignation date is required'),
 ];
 
+const relocationValidation = [
+  body('successorTrainerId')
+    .if((value) => value != null && value !== '')
+    .isMongoId().withMessage('Replacement trainer is invalid'),
+  body('resignationDate').isISO8601({ strict: true }).withMessage('Last working date is required'),
+];
+
 const permanentReplacementValidation = [
   body('successorTrainerId').notEmpty().withMessage('Replacement trainer is required'),
   body('effectiveDate').isISO8601().withMessage('Effective from date is required'),
@@ -68,7 +75,7 @@ router.post(
 router.post(
   '/:id/relocate',
   authorize('admin', 'campus_manager'),
-  resignValidation,
+  relocationValidation,
   validate,
   asyncHandler(relocateTrainer)
 );

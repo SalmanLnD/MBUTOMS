@@ -38,7 +38,7 @@ const TrainerRoleTransferModal = ({ trainer, mode, onClose, onComplete }) => {
           label: row.label || `${row.name} (${row.employeeId})`,
         }));
         setSuccessorOptions(options);
-        if (!options.length) {
+        if (!options.length && !isRelocation) {
           setError('No trainers without timetable slots are available for replacement.');
         }
       } catch (err) {
@@ -49,7 +49,7 @@ const TrainerRoleTransferModal = ({ trainer, mode, onClose, onComplete }) => {
     };
     load();
     return () => { cancelled = true; };
-  }, [trainer._id]);
+  }, [trainer._id, isRelocation]);
 
   const title = isResignation ? 'Trainer Resignation / Exit' : isRelocation ? 'Internal transfer' : 'Permanent Replacement';
   const submitLabel = isResignation ? 'Confirm Resignation' : isRelocation ? 'Confirm Internal Transfer' : 'Confirm Transfer';
@@ -59,7 +59,7 @@ const TrainerRoleTransferModal = ({ trainer, mode, onClose, onComplete }) => {
       return 'Permanent replacement is required only when the trainer still has timetable classes. If no classes remain, the exit can proceed without a replacement trainer.';
     }
     if (isRelocation) {
-      return 'Internal transfer archives the trainer and moves attendance to Exit on the next sheet sync. If classes remain, a permanent replacement trainer is required.';
+      return 'Internal transfer archives the trainer and moves attendance to Exit on the next sheet sync. A permanent replacement is required only if assigned classes are in their training date range on the last working date.';
     }
     return 'Only trainers with no timetable slots are listed. The current trainer stays active in the system with no slots after transfer. Schedules, subjects, and CAMU credentials move to the replacement from the selected date.';
   }, [isResignation, isRelocation]);
@@ -77,7 +77,7 @@ const TrainerRoleTransferModal = ({ trainer, mode, onClose, onComplete }) => {
       const payload = isResignation || isRelocation
         ? {
           successorTrainerId: successorTrainerId || '',
-          resignationDate: new Date(`${resignationDate}T12:00:00`).toISOString(),
+          resignationDate: isRelocation ? resignationDate : new Date(`${resignationDate}T12:00:00`).toISOString(),
         }
         : {
           successorTrainerId,
@@ -160,7 +160,7 @@ const TrainerRoleTransferModal = ({ trainer, mode, onClose, onComplete }) => {
             <div className="mb-3">
               <label className="form-label fw-semibold" htmlFor="successor-trainer">
                 Permanent replacement
-                <span className="text-muted small ms-1">(optional if no timetable classes remain)</span>
+                <span className="text-muted small ms-1">{isRelocation ? '(required for active classes)' : '(optional if no timetable classes remain)'}</span>
               </label>
               <StyledSelect
                 id="successor-trainer"
