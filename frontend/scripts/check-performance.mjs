@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { fixture, user } from './responsive-fixtures.mjs';
 import { attendancePerformanceFixture } from './performance-fixtures.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH ? pathToFileURL(process.env.PLAYWRIGHT_MODULE_PATH).href : 'playwright');
+const appVersion = createRequire(import.meta.url)('../package.json').version;
 const base = process.env.RESPONSIVE_BASE_URL || 'http://127.0.0.1:5176';
 assert.match(base, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/);
 const output = process.env.PERFORMANCE_OUTPUT || '.tmp/performance-current.json';
@@ -15,7 +17,10 @@ try {
   // Warm the Vite transforms once; measure fresh contexts with the same compiled assets.
   for (let trial = -1; trial < 3; trial++) {
     const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
-    await context.addInitScript(u => localStorage.setItem('toms_user', JSON.stringify(u)), user);
+    await context.addInitScript(({ u, version }) => {
+      localStorage.setItem('toms_user', JSON.stringify(u));
+      localStorage.setItem(`toms_device_setup:${u._id}:${version}`, 'done');
+    }, { u: user, version: appVersion });
     const requests = [];
     await context.route('**/api/**', async route => {
       const url = new URL(route.request().url());
@@ -33,6 +38,8 @@ try {
     page.on('pageerror', error => { errors.push(error.message); console.error('Browser error:', error.message); });
     const started = performance.now();
     await page.goto(`${base}/trainers?tab=attendance`);
+    await page.locator('.attendance-calendar').waitFor();
+    await page.getByRole('button', { name: 'Trainer × date table', exact: true }).click();
     await page.locator('.trainer-attendance-grid tbody tr').first().waitFor({ timeout: 15000 }).catch(async error => {
       console.error((await page.locator('body').innerText()).slice(0, 2000));
       throw error;

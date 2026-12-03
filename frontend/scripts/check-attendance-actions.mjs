@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { fixture, user } from './responsive-fixtures.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH ? pathToFileURL(process.env.PLAYWRIGHT_MODULE_PATH).href : 'playwright');
+const appVersion = createRequire(import.meta.url)('../package.json').version;
 const base = process.env.RESPONSIVE_BASE_URL || 'http://127.0.0.1:5176';
 assert.match(base, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/);
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
@@ -30,7 +32,10 @@ const grid = month => {
 let checks = 0;
 try {
   const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });
-  await context.addInitScript(u => localStorage.setItem('toms_user', JSON.stringify(u)), user);
+  await context.addInitScript(({ u, version }) => {
+    localStorage.setItem('toms_user', JSON.stringify(u));
+    localStorage.setItem(`toms_device_setup:${u._id}:${version}`, 'done');
+  }, { u: user, version: appVersion });
   const requests = [], writes = [], heldMonths = new Map();
   const savedCells = new Map();
   const writeWaiters = new Map();
@@ -86,6 +91,8 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${base}/trainers?tab=attendance`);
   const panel = page.getByRole('region', { name: 'Monthly trainer attendance' });
+  await panel.locator('.attendance-calendar').waitFor();
+  await panel.getByRole('button', { name: 'Trainer × date table', exact: true }).click();
   const rows = panel.locator('.trainer-attendance-grid tbody tr');
   await rows.first().waitFor();
   assert.equal(await rows.count(), 10);

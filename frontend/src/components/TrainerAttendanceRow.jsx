@@ -267,7 +267,7 @@ const TrainerAttendanceRow = memo(({
               size="sm"
               className="toms-styled-select--table-cell"
               value={cell.foodAllowance || ''}
-              disabled={!canEditCell || isSaving || treatAsNonWorking}
+              disabled={!canEditCell || isSaving || date.isFuture || isOtherBase || cell.isAutoExit}
               onChange={(e) => {
                 onUpdateCell(
                   row.trainer._id,

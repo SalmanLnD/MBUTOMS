@@ -5,6 +5,7 @@ import Pagination from './Pagination.jsx';
 import { useState, useEffect, useLayoutEffect, useCallback, Fragment, useMemo, useRef } from 'react';
 import LoadingSpinner from '../components/LoadingSpinner.jsx';
 import TrainerAttendanceRow from './TrainerAttendanceRow.jsx';
+import TrainerAttendanceCalendar from './TrainerAttendanceCalendar.jsx';
 import StyledSelect from './StyledSelect.jsx';
 import { showError, showSuccess } from '../utils/toast.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -43,6 +44,9 @@ const TrainerAttendanceTab = () => {
   const canManageAll = hasFullAccess();
   const canEditFutureLeave = user?.role === ROLES.ADMIN;
   const canManageHolidays = user?.role === ROLES.ADMIN;
+  const [attendanceView, setAttendanceView] = useState('calendar');
+  const calendarView = !canManageAll || (user?.role === ROLES.ADMIN && attendanceView === 'calendar');
+  const [calendarTrainerId, setCalendarTrainerId] = useState('');
 
   const [monthParts, setMonthParts] = useState(() =>
     clampMonthParts(getCurrentMonthParts())
@@ -131,6 +135,7 @@ const TrainerAttendanceTab = () => {
   }, [grid?.rows, trainerSearch, canManageAll]);
 
   const trainerPages = Math.max(1, Math.ceil(filteredRows.length / trainerPageSize));
+  const calendarRow = filteredRows.find(row => row.trainer._id === calendarTrainerId) || filteredRows[0];
   const visibleTrainerPage = Math.min(trainerPage, trainerPages);
   const visibleRows = useMemo(() => filteredRows.slice(
     (visibleTrainerPage - 1) * trainerPageSize, visibleTrainerPage * trainerPageSize,
@@ -506,14 +511,14 @@ const TrainerAttendanceTab = () => {
   const monthLabel = grid?.monthLabel || formatMonthLabel(monthParts.year, monthParts.month);
 
   return (
-    <section ref={panelRef} className={`trainer-attendance-panel${fullscreen ? ' trainer-attendance-panel--fullscreen' : ''}`} aria-label="Monthly trainer attendance">
+    <section ref={panelRef} className={`trainer-attendance-panel${calendarView ? ' trainer-attendance-panel--calendar' : ''}${fullscreen ? ' trainer-attendance-panel--fullscreen' : ''}`} aria-label="Monthly trainer attendance">
       <div className="trainer-attendance-toolbar mb-2">
         <h5 className="mb-0">Monthly Trainer Attendance</h5>
         <AsyncButton ref={fullscreenButtonRef} type="button" className="btn btn-outline-primary btn-sm"
           aria-pressed={fullscreen} onClick={() => setFullscreen(value => !value)} title={fullscreen ? 'Exit full screen (Esc)' : 'Expand attendance to full screen'}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <path d={fullscreen ? 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5' : 'M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5'} />
-          </svg> {fullscreen ? 'Exit full screen' : 'Full screen'}
+          </svg> {fullscreen ? 'Exit full screen' : calendarView ? 'Fit month' : 'Full screen'}
         </AsyncButton>
 
         <div className="trainer-attendance-month-controls">
@@ -569,6 +574,11 @@ const TrainerAttendanceTab = () => {
       {!canManageAll && (
         <p className="text-muted small mb-3">Your attendance is read-only.</p>
       )}
+
+      {user?.role === ROLES.ADMIN && <div className="btn-group mb-3" role="group" aria-label="Attendance view">
+        <button type="button" className={`btn btn-sm ${!calendarView ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={!calendarView} disabled={savingKeys.size > 0} onClick={() => setAttendanceView('table')}>Trainer × date table</button>
+        <button type="button" className={`btn btn-sm ${calendarView ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={calendarView} disabled={savingKeys.size > 0} onClick={() => setAttendanceView('calendar')}>Trainer calendar</button>
+      </div>}
 
       {(canManageAll || canManageHolidays) && (
         <div className="trainer-attendance-tools d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -668,6 +678,17 @@ const TrainerAttendanceTab = () => {
         <div className="text-center text-muted py-5">
           No working days to show for {monthLabel}.
         </div>
+      ) : calendarView ? (
+        <div className="trainer-attendance-calendar-content">
+          {filteredRows.length > 1 && <div className="attendance-calendar-trainer-picker">
+            <label htmlFor="attendance-calendar-trainer" className="form-label">Trainer calendar</label>
+            <select id="attendance-calendar-trainer" className="form-select" value={calendarRow?.trainer._id || ''} onChange={event => setCalendarTrainerId(event.target.value)}>
+              {filteredRows.map(row => <option key={row.trainer._id} value={row.trainer._id}>{row.trainer.name} ({row.trainer.employeeId})</option>)}
+            </select>
+          </div>}
+          {canManageAll && <p className="small text-muted attendance-calendar-edit-hint">Use the table view to edit attendance.</p>}
+          <TrainerAttendanceCalendar row={calendarRow} month={monthKey} monthLabel={monthLabel} dates={grid.dates} />
+        </div>
       ) : (
         <div className="trainer-attendance-grid" ref={scrollContainerRef}>
           <table className="table table-bordered table-sm align-middle mb-0 trainer-attendance-month-table">
@@ -756,7 +777,7 @@ const TrainerAttendanceTab = () => {
         </div>
       )}
 
-      {!loading && grid && filteredRows.length > 0 && (
+      {!calendarView && !loading && grid && filteredRows.length > 0 && (
         <Pagination
           pagination={{ page: visibleTrainerPage, pages: trainerPages, total: filteredRows.length, limit: trainerPageSize }}
           pageSize={trainerPageSize}
