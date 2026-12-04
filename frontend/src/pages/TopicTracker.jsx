@@ -18,6 +18,7 @@ import { SheetIcon, ExternalLinkIcon } from '../components/icons.jsx';
 import '../styles/topic-tracker.css';
 import ActionCount from '../components/ActionCount.jsx';
 import { useActionCounts } from '../context/ActionCountsContext.jsx';
+import { TOPIC_TRACKER_UPDATED } from '../utils/topicTrackerEvents.js';
 
 const getNotificationTarget = (search) => {
   const params = new URLSearchParams(search);
@@ -98,6 +99,12 @@ const TopicTracker = () => {
   useEffect(() => {
     loadOverview();
     return () => { overviewRequest.current += 1; };
+  }, [loadOverview]);
+
+  useEffect(() => {
+    const refresh = () => { loadOverview(); setSummaryRefreshKey((key) => key + 1); setPendingRefreshKey((key) => key + 1); };
+    window.addEventListener(TOPIC_TRACKER_UPDATED, refresh);
+    return () => window.removeEventListener(TOPIC_TRACKER_UPDATED, refresh);
   }, [loadOverview]);
 
   useEffect(() => {

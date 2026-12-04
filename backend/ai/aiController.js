@@ -1,6 +1,7 @@
 import { chatWithAi, AI_UNAVAILABLE_MESSAGE, AiProviderBusyError } from './aiService.js';
 import { aiQuota, AiQuotaError } from './aiQuota.js';
 import { ROLES } from '../utils/roles.js';
+import { confirmAiTopicTracker } from './aiTopicTracker.js';
 
 export const AI_ACCESS_ROLES = Object.values(ROLES);
 const permitted = (req) => req.user && !req.impersonator && AI_ACCESS_ROLES.includes(req.user.role)
@@ -42,3 +43,14 @@ export const createAiUsageController = (quota = aiQuota) => async (req, res) => 
 };
 export const aiChat = createAiController();
 export const aiUsage = createAiUsageController();
+
+export const aiConfirmTopicTracker = async (req, res) => {
+  if (!access(req, res)) return;
+  if (!req.body || Object.keys(req.body).some((key) => key !== 'token') || typeof req.body.token !== 'string' || req.body.token.length > 6000) {
+    return res.status(400).json({ message: 'Send a valid tracker confirmation.' });
+  }
+  try {
+    const result = await confirmAiTopicTracker(req, req.body.token);
+    res.status(result.error ? (result.error === 'forbidden' ? 403 : 409) : 200).json(result);
+  } catch { res.status(503).json({ message: 'The save could not be verified. Check Topic Tracker before retrying.' }); }
+};

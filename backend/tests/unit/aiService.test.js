@@ -47,6 +47,36 @@ test('retry cannot exceed quota or retry non-transient provider errors', async (
   assert.equal(attempts, 2);
 });
 const chatWithAi = (args, deps = {}) => realChatWithAi(args, { reserveProviderCall: async () => {}, ...deps });
+
+test('Gemini and Claude failures carry completed tool results to GPT without replaying the lookup', async () => {
+  let geminiCalls = 0;
+  let lookups = 0;
+  let reservations = 0;
+  const requests = [];
+  const result = await chatWithAi({ message: 'My timetable', req }, {
+    env: { ANTHROPIC_API_KEY: 'claude-key', OPENAI_API_KEY: 'openai-key', OPENAI_MODEL: 'test-model' },
+    client: clientFor(async () => {
+      if (++geminiCalls === 1) return response([{ functionCall: { name: 'get_my_timetable', args: {} } }]);
+      throw Object.assign(new Error('overloaded'), { status: 503 });
+    }),
+    executeTool: async () => { lookups++; return { hours: 2 }; },
+    reserveProviderCall: async () => { reservations++; },
+    fetch: async (url, options) => {
+      requests.push({ url, body: JSON.parse(options.body) });
+      if (requests.length === 1) return new Response(null, { status: 429 });
+      return Response.json({ choices: [{ message: { content: 'You have two hours.' } }] });
+    },
+  });
+  assert.equal(result.message, 'You have two hours.');
+  assert.equal(lookups, 1);
+  assert.equal(reservations, 4);
+  const [claude, gpt] = requests;
+  assert.equal(claude.url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(claude.body.messages[2].content[0].tool_use_id, claude.body.messages[1].content[0].id);
+  assert.equal(gpt.url, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(gpt.body.messages[3].tool_call_id, gpt.body.messages[2].tool_calls[0].id);
+  assert.deepEqual(JSON.parse(gpt.body.messages[3].content), { hours: 2 });
+});
 const timetableDeps = {
   findTrainers: async () => [{ _id: 'own', name: 'Own Trainer', employeeId: '123456', password: 'private-password' }],
   subjectNames: new Map(), venueNames: new Map(), trainerNames: new Map(),

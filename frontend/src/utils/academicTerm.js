@@ -1,4 +1,4 @@
-export const isAcademicPath = (path = '') => /^\/(subjects|classes|students|student-test-reports|topic-tracker|schedules|sheets)(\/|$)/.test(path);
+export const isAcademicPath = (path = '') => /^\/(subjects|classes|students|student-test-reports|topic-tracker|schedules|sheets|ai)(\/|$)/.test(path);
 
 export const isAcademicPage = (path = '') => /^\/(subjects|classes-students|topic-tracker|timetable)(\/|$)/.test(path)
   || /^\/trainers\/[^/]+\/schedule$/.test(path);

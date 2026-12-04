@@ -1,8 +1,8 @@
-# Sallu — TOMS Assistant (V1)
+# Sallu — TOMS Assistant
 
 This implementation adds `POST /api/ai/chat`
 using the official `@google/genai` SDK and defaults to `gemini-3.1-flash-lite`.
-Sallu has a shared vector avatar in the chat header, replies, and navigation.
+Sallu has a shared illustrated avatar in the chat header, replies, and navigation.
 While a request runs, user-supplied humorous status lines rotate every three seconds
 and the chat avatar holds a finger to its lips. Replies trigger a one-second mouth
 animation. Avatar motion respects the device's reduced-motion setting.
@@ -18,6 +18,57 @@ sessions are denied. Access to individual tools/data retains the existing role r
 opening the assistant does not grant management permissions.
 
 ## Manual setup
+
+### Topic tracker through chat
+
+Trainers can send, for example, `Fill my tracker: Arrays, slot1, 40 present` or
+`Log Arrays, 9:00 am to 11:00 am, 40 present for 2026-12-04`.
+The default date is today in Asia/Kolkata. Slot numbers (`1`, `slot1`, `slot 2`,
+`S3`), exact start times and time ranges are resolved against the signed-in
+trainer's actual class sessions. Only that trainer's own teaching/replacement
+sessions are eligible. Future, cancelled and postponed sessions are not logged.
+
+An exact approved topic and a unique new session are saved as completed/closed.
+Partial names, multiple matching classes and existing entries produce explicit
+confirmation buttons showing class, date, timing, full topic and present count.
+No fuzzy topic is silently selected. Signed confirmations expire after ten minutes
+and are bound to the user, trainer, academic context and current entry values.
+The backend rechecks access and values on confirmation. Present counts must be
+whole numbers within the class size. Demo and impersonation sessions cannot write.
+The existing tracker controller handles the save and notifications. The assistant
+returns a verified success directly instead of making another model call after a write.
+Read-only lookups keep their existing permissions; no other writes are supported.
+
+### Claude and GPT backups
+
+The provider order is Gemini, then Claude, then GPT, skipping unconfigured keys.
+Failures, timeouts and empty provider responses move to the next configured API.
+Completed tool results stay in the conversation so fallback does not replay them.
+Each attempt uses the same shared quota reservation; a shared-budget denial stops
+the request rather than bypassing the application budget. Keep the existing
+`AI_GEMINI_FREE_*` quota settings configured: these also cap fallback attempts.
+
+Set these optional variables in the **backend deployment environment**, then redeploy:
+
+```dotenv
+ANTHROPIC_API_KEY=<Anthropic API key>
+ANTHROPIC_MODEL=claude-haiku-4-5
+OPENAI_API_KEY=<OpenAI API key>
+OPENAI_MODEL=gpt-5.4-mini
+```
+
+Use provider-issued API keys with available credit. Claude/ChatGPT subscriptions
+do not configure these APIs. These optional APIs may bill usage; set provider-side
+spending limits. Never put keys in chat, Git, browser settings or `VITE_*` variables.
+Without these keys, Sallu continues with Gemini only. Automated fallback tests mock
+the APIs; no live Claude/GPT request has been verified without deployment keys.
+
+No GitHub free-token integration was found in this repository. GitHub Models was
+[retired on 30 July 2026](https://docs.github.com/en/github-models), so it is not a
+supported source of free inference tokens. A GitHub repository integration alone
+does not provide model API credits.
+
+### Gemini setup
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. Add the following to your **local** `backend/.env` (already ignored by Git):

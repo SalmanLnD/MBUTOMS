@@ -1,4 +1,5 @@
 import { readMarkEntries, readClassStudents } from './aiMarkEntries.js';
+import { canWriteAiTopicTracker, submitAiTopicTracker } from './aiTopicTracker.js';
 import { TRAINER_ATTENDANCE_TYPES } from '../utils/trainerAttendanceTypes.js';
 import Trainer from '../models/Trainer.js';
 import Subject from '../models/Subject.js';
@@ -43,6 +44,7 @@ const observationAccess = (req) => !req.impersonator
   && (hasFullObservationAccess(req.user) || hasEvaluatorObservationAccess(req.user));
 
 const definitions = [
+  ['submit_my_topic_tracker', 'Fill my own topic tracker only when I explicitly ask to log a completed class and supply topic, slot/timing and present count. Copy topic verbatim, never expand partial names. date=YYYY-MM-DD (today if omitted); slot=slot1, slot 2, S3, 09:00 or 9:00 am-11:00 am; present=whole-number string. Ambiguities return confirmation choices. Only saved=true means saved.', ['date', 'slot', 'topic', 'present'], ['slot', 'topic', 'present']],
   ['get_mark_entry_status', 'Read monthly student mark-entry completion by authorized class and subject, including classes with NO reports. Use for pending marks, never topic tracker. Call separately per month.', ['month', 'department', 'section', 'semester', 'subjectCode', 'entryStatus'], ['month']],
   ['get_class_students', 'Read authorized class student names, roll numbers and monthly marks for one subject. No contact details.', ['month', 'department', 'section', 'semester', 'subjectCode'], ['month', 'department', 'section', 'semester', 'subjectCode']],
   ['get_observations', 'Read recorded demo/class observation counts and ratings out of 5, grouped by PLP 21–20 cycle. Omit cycle for all recorded history. Counts are saved observation records, not proof of every demo conducted. This does not return overall PLP scores.', ['trainerName', 'employeeId', 'type', 'cycle']],
@@ -62,6 +64,7 @@ const definitions = [
 ];
 
 export const getAiToolDeclarations = (req) => definitions
+  .filter(([name]) => name !== 'submit_my_topic_tracker' || canWriteAiTopicTracker(req))
   .filter(([name]) => name !== 'get_observations' || observationAccess(req))
   .filter(([name]) => !['get_trainer_timetable', 'get_special_classes', 'get_replacements'].includes(name) || management(req))
   .filter(([name]) => name !== 'get_topic_tracker_pending' || fullAccess(req) || isSubjectCoordinator(req.user))
@@ -81,7 +84,7 @@ export const validateToolArguments = (name, args = {}, now = new Date()) => {
   const [, , fields, required = []] = definition;
   const cleaned = {};
   for (const [key, value] of Object.entries(args)) {
-    if (!fields.includes(key) || typeof value !== 'string' || value.length > 120 || !value.trim()) throw new Error('Invalid tool arguments');
+    if (!fields.includes(key) || typeof value !== 'string' || value.length > (key === 'topic' ? 500 : 120) || !value.trim()) throw new Error('Invalid tool arguments');
     cleaned[key] = value.trim();
     if (['date', 'from', 'to'].includes(key) && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !toAttendanceDateKey(value))) throw new Error('Invalid date');
   }
@@ -488,6 +491,7 @@ export const executeAiTool = async (name, rawArgs, req, deps = {}) => {
   const read = deps.read || readController;
   try {
     switch (name) {
+      case 'submit_my_topic_tracker': return await submitAiTopicTracker(req, args, deps);
       case 'get_mark_entry_status': return await readMarkEntries(req, args, read);
       case 'get_class_students': return await readClassStudents(req, args, read);
       case 'get_observations': return await observations(req, args, deps);

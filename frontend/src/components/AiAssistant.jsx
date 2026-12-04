@@ -1,13 +1,15 @@
 import AsyncButton from './AsyncButton.jsx';
 import AsyncForm from './AsyncForm.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { sendAiMessage } from '../services/aiService.js';
+import { sendAiMessage, confirmAiTopicTracker } from '../services/aiService.js';
 import { isAbortError } from '../services/api.js';
 import { AI_SUGGESTED_QUESTIONS } from '../utils/aiAssistantAccess.js';
 import SalluAvatar from './SalluAvatar.jsx';
 import { SALLU_LOADING_MESSAGES } from '../utils/salluLoadingMessages.js';
 import '../styles/ai-assistant.css';
 import { useVoiceDraft } from '../hooks/useVoiceDraft.js';
+import { notifyTopicTrackerUpdated } from '../utils/topicTrackerEvents.js';
+import { refreshActionCounts } from '../context/ActionCountsContext.jsx';
 
 const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
   const [messages, setMessages] = useState([]);
@@ -62,7 +64,8 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
     try {
       const data = await sendAiMessage(text, controller.signal);
       if (!controller.signal.aborted) {
-        setMessages((current) => [...current.slice(-39), { role: 'assistant', text: data.message || 'No answer was returned. Please try again.' }]);
+        if (data.saved) { notifyTopicTrackerUpdated(); refreshActionCounts(); }
+        setMessages((current) => [...current.slice(-39).map((m) => ({ ...m, choices: undefined })), { role: 'assistant', text: data.message || 'No answer was returned. Please try again.', choices: data.topicTrackerChoices }]);
         setSpeaking(true);
       }
     } catch (failure) {
@@ -76,13 +79,28 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
     }
   };
 
+  const confirmTracker = async (token) => {
+    if (busy) return;
+    setBusy(true); setError('');
+    const controller = new AbortController(); request.current = controller;
+    try {
+      const data = await confirmAiTopicTracker(token, controller.signal);
+      if (!controller.signal.aborted) {
+        if (data.saved) { notifyTopicTrackerUpdated(); refreshActionCounts(); }
+        setMessages((current) => [...current.map((m) => ({ ...m, choices: undefined })), { role: 'assistant', text: data.message }]);
+      }
+    } catch (failure) {
+      if (!isAbortError(failure)) setMessages((current) => [...current.map((m) => ({ ...m, choices: undefined })), { role: 'assistant', text: failure.response?.data?.message || 'The save could not be verified. Check Topic Tracker before retrying.' }]);
+    } finally { if (!controller.signal.aborted) { setBusy(false); request.current = null; requestAnimationFrame(() => input.current?.focus()); } }
+  };
+
   return (
     <section ref={panel} hidden={!open} className="ai-assistant" role="dialog" aria-modal="false"
       aria-labelledby="ai-assistant-title" onKeyDown={(event) => {
         if (event.key === 'Escape') { event.stopPropagation(); onClose(); }
       }}>
       <header className="ai-assistant__header">
-        <div className="ai-assistant__identity"><SalluAvatar size={40} state={open && busy ? 'thinking' : open && speaking ? 'speaking' : 'idle'} /><div><h2 id="ai-assistant-title">Sallu</h2><p>Your TOMS assistant · Read-only</p></div></div>
+        <div className="ai-assistant__identity"><SalluAvatar size={40} state={open && busy ? 'thinking' : open && speaking ? 'speaking' : 'idle'} /><div><h2 id="ai-assistant-title">Sallu</h2><p>Your TOMS assistant</p></div></div>
         <AsyncButton type="button" className="ai-assistant__close" onClick={onClose} aria-label="Close Sallu">×</AsyncButton>
       </header>
       <div className="ai-assistant__messages" role="log" aria-label="Assistant conversation" aria-live="polite" aria-relevant="additions text">
@@ -94,6 +112,10 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
         </div>}
         {messages.map((message, index) => <article key={index} className={`ai-assistant__message ai-assistant__message--${message.role}`}>
           <span>{message.role === 'user' ? 'You' : <><SalluAvatar size={22} state={open && speaking && index === messages.length - 1 ? 'speaking' : 'idle'} />Sallu</>}</span><p>{message.text}</p>
+          {message.choices?.length > 0 && <div className="ai-assistant__suggestions" aria-label="Confirm topic tracker entry">
+            {message.choices.map((choice) => <AsyncButton key={choice.token} type="button" disabled={busy} onClick={() => confirmTracker(choice.token)}>Confirm: {choice.label}</AsyncButton>)}
+            <AsyncButton type="button" disabled={busy} onClick={() => { setMessages((current) => current.map((m) => ({ ...m, choices: undefined }))); requestAnimationFrame(() => input.current?.focus()); }}>Cancel</AsyncButton>
+          </div>}
         </article>)}
         {busy && <p className="ai-assistant__status" role="status"><SalluAvatar size={32} state={open ? 'thinking' : 'idle'} /><span>{SALLU_LOADING_MESSAGES[loadingIndex]}</span></p>}
         {error && <div className="ai-assistant__error" role="alert"><p>{error}</p><AsyncButton type="button" disabled={busy || unavailable} onClick={() => send(lastQuestion.current, true)}>Retry</AsyncButton></div>}
@@ -123,7 +145,7 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
           <AsyncButton type="submit" disabled={busy || unavailable || voice.listening || !draft.trim()} aria-label="Send question">Send</AsyncButton>
         </div>
         <p className="ai-assistant__voice-status" role="status">{voice.status || (voice.supported ? 'Use the mic to dictate. Review your text before sending.' : 'Voice input is unavailable in this browser. You can type your question.')}</p>
-        <p>Each question is independent. Verify important details in TOMS.</p>
+        <p>To log a class, send its topic, slot or timing, and present count together. Confirm any suggested match before saving.</p>
       </AsyncForm>
     </section>
   );

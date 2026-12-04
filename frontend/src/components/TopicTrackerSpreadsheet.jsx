@@ -1,4 +1,5 @@
 import AsyncButton from './AsyncButton.jsx';
+import { TOPIC_TRACKER_UPDATED } from '../utils/topicTrackerEvents.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Modal from './Modal.jsx';
 import ConfirmModal from './ConfirmModal.jsx';
@@ -126,6 +127,16 @@ const TopicTrackerSpreadsheet = ({
     fetchSessions();
     return () => { requestRef.current += 1; };
   }, [fetchSessions]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (!show) return;
+      if (dirtyRows.size) { showError('Sallu updated Topic Tracker. Your unsaved edits are retained; reload the tracker after reviewing them.'); return; }
+      fetchSessions();
+    };
+    window.addEventListener(TOPIC_TRACKER_UPDATED, refresh);
+    return () => window.removeEventListener(TOPIC_TRACKER_UPDATED, refresh);
+  }, [fetchSessions, show, dirtyRows]);
 
   useEffect(() => {
     setHighlightActive(Boolean(highlightEntryId || highlightScheduleId));

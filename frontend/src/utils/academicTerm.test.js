@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isAcademicPath, isAcademicPage, safeCalendarUrl, setAcademicTransport, getAcademicTransport } from './academicTerm.js';
 
 test('academic context excludes shared operational API routes', () => {
-  for (const path of ['/students/bulk', '/subjects', '/classes/1', '/schedules/public', '/topic-tracker/export', '/student-test-reports/grid', '/sheets/link']) assert.equal(isAcademicPath(path), true);
+  for (const path of ['/students/bulk', '/subjects', '/classes/1', '/schedules/public', '/topic-tracker/export', '/student-test-reports/grid', '/sheets/link', '/ai/chat', '/ai/topic-tracker/confirm']) assert.equal(isAcademicPath(path), true);
   for (const path of ['/trainers', '/leaves', '/replacements', '/attendance', '/venues', '/observations', '/academic-terms/context', '/subjects-other']) assert.equal(isAcademicPath(path), false);
   assert.equal(isAcademicPage('/trainers/123/schedule'), true);
   assert.equal(isAcademicPage('/performance'), false);

@@ -7,6 +7,9 @@ import { acquireAcademicLease, releaseAcademicLease, termError } from '../servic
 import { hydrateAcademicUser } from '../utils/academicAssignments.js';
 
 const ACADEMIC_PATH = /^\/api\/(subjects|classes|students|schedules|topic-tracker|student-test-reports|sheets)(\/|$)/;
+// AI lookups select the same semester; the tracker adapter takes a short write
+// lease only when saving, rather than holding it during model inference.
+const ACADEMIC_SELECTION_PATH = /^\/api\/(subjects|classes|students|schedules|topic-tracker|student-test-reports|sheets|ai)(\/|$)/;
 export const academicTermMiddleware = (req, res, next) => {
   if (!academicTermsEnabled()) return next();
   const resolve = async () => {
@@ -14,7 +17,7 @@ export const academicTermMiddleware = (req, res, next) => {
     if (!state) throw termError('Academic semesters are not migrated. Contact the administrator.', 503);
     let termId = state.currentTermId;
     const requested = req.headers['x-academic-term'];
-    if (requested && ACADEMIC_PATH.test(req.path)) {
+    if (requested && ACADEMIC_SELECTION_PATH.test(req.path)) {
       if (req.user?.role !== 'admin' || req.impersonator || req.isDemo) {
         if (String(requested) !== String(state.currentTermId)) throw termError('Only administrators can select another semester.', 403);
       } else termId = requested;
