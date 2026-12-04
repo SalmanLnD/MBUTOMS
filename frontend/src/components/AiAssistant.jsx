@@ -10,6 +10,7 @@ import '../styles/ai-assistant.css';
 import { useVoiceDraft } from '../hooks/useVoiceDraft.js';
 import { notifyTopicTrackerUpdated } from '../utils/topicTrackerEvents.js';
 import { refreshActionCounts } from '../context/ActionCountsContext.jsx';
+import { aiErrorMessage } from '../utils/aiErrorMessage.js';
 
 const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
   const [messages, setMessages] = useState([]);
@@ -59,7 +60,7 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
     lastQuestion.current = text;
     setError(''); setBusy(true); setDraft(''); setSpeaking(false);
     setLoadingIndex(Math.floor(Math.random() * SALLU_LOADING_MESSAGES.length));
-    if (!retry) setMessages((current) => [...current.slice(-39), { role: 'user', text }]);
+    if (!retry) setMessages((current) => [...current.slice(-39).map((m) => ({ ...m, choices: undefined })), { role: 'user', text }]);
     const controller = new AbortController(); request.current = controller;
     try {
       const data = await sendAiMessage(text, controller.signal);
@@ -69,13 +70,11 @@ const AiAssistant = ({ open, onClose, usage, usageError, refreshUsage }) => {
         setSpeaking(true);
       }
     } catch (failure) {
-      if (!isAbortError(failure)) setError(failure.response?.data?.code?.startsWith('AI_') ? failure.response.data.message : failure.response?.status === 429
-        ? 'The assistant is busy. Wait a moment, then retry.'
-        : failure.response?.status === 403 ? 'Your account no longer has access to this assistant.'
-          : failure.response?.status === 503 ? 'Sallu is temporarily unavailable. Please try again shortly.' : 'Could not get an answer. Please try again.');
+      if (!isAbortError(failure)) { setError(aiErrorMessage(failure)); setDraft(text); }
     } finally {
-      if (!controller.signal.aborted) { setBusy(false); request.current = null; }
-      await refreshUsage();
+      if (!controller.signal.aborted) { setBusy(false); request.current = null; requestAnimationFrame(() => input.current?.focus()); }
+      // Usage refresh must not keep the composer locked after an answer/error.
+      void refreshUsage();
     }
   };
 

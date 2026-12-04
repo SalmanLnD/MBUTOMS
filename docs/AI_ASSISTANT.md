@@ -137,6 +137,27 @@ and replacement/date/cancellation helpers, rather than invoking that mutating ha
 
 ## Calculation and limits
 
+### Request latency and recovery
+
+Recognizable questions send only the relevant permission-filtered tool schemas;
+unrecognized questions keep all permitted tools. Greetings need no live tools.
+Gemini uses explicit minimal thinking. Independent read calls in one model round
+run concurrently, with duplicate successful reads reused only within that request.
+Writes are never cached or run in a mixed/multiple-tool batch.
+
+One bounded retry handles transient HTTP 500/502/503/504, transport failures,
+provider timeouts and empty responses. Authentication, policy blocks and provider
+429 quota errors are not retried. Every attempt still reserves the shared budget.
+The overall request deadline stays 45 seconds; individual Gemini attempts have an
+18-second deadline (12 seconds when another provider is available).
+
+Timeout, overload, quota and connection errors have distinct user messages. Failed
+AI requests refund the trainer's personal daily question once, but not the shared
+provider usage or per-minute admission limit. The composer retains failed text and
+does not wait for its background allowance refresh before becoming usable again.
+Production provider-failure logs contain only provider, round, numeric status and
+a controlled error category, never questions, records, credentials or raw errors.
+
 - Official hours come from `computeClassHandlingHoursBatch`, with an optional
   `includeDetails` result. Existing callers still receive the original numeric map.
   Explanation fields preserve the existing attendance deduplication identity.

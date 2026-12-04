@@ -92,7 +92,17 @@ export const createAiQuota = ({ model = AiUsageBucket, env = process.env, clock 
         if (keys.length !== 2) throw limited('AI_CONCURRENT_LIMIT', new Date(now.getTime() + 60_000));
         if (!isAdmin) await rolling(`minute:user:${userId}`, QUESTIONS_PER_MINUTE, Number.MAX_SAFE_INTEGER, 0, now);
         await daily(`day:${quotaDay(now)}:user:${userId}`, isAdmin ? Number.MAX_SAFE_INTEGER : DAILY_QUESTIONS, now, 'AI_DAILY_LIMIT');
-        return async () => release(keys, leaseId);
+        let released = false;
+        return async ({ refundQuestion = false } = {}) => {
+          if (released) return;
+          released = true;
+          try {
+            // Failed provider attempts still consume the shared budget.
+            if (refundQuestion && !isAdmin) await model.updateOne(
+              { _id: `day:${quotaDay(now)}:user:${userId}`, count: { $gt: 0 } }, { $inc: { count: -1 } }
+            );
+          } finally { await release(keys, leaseId); }
+        };
       } catch (error) { await release(keys, leaseId); throw error; }
     },
     async reserveProviderCall(inputUpperBound) {

@@ -26,7 +26,8 @@ const memoryModel = () => {
   const records = new Map();
   const matches = (doc, filter) => doc && (!filter.leaseId || doc.leaseId === filter.leaseId)
     && (!filter.leaseUntil || doc.leaseUntil <= filter.leaseUntil.$lte)
-    && (!filter.count || doc.count < filter.count.$lt)
+    && (!filter.count || (filter.count.$lt === undefined || doc.count < filter.count.$lt)
+      && (filter.count.$gt === undefined || doc.count > filter.count.$gt))
     && (!filter.$expr || evaluate(filter.$expr, doc));
   const update = (doc, changes) => {
     if (Array.isArray(changes)) { const values = Object.fromEntries(Object.entries(changes[0].$set).map(([key, value]) => [key, evaluate(value, doc)])); Object.assign(doc, values); }
@@ -72,6 +73,21 @@ test('daily reset follows Pacific time including the 25-hour daylight-saving tra
   assert.equal(quotaDay(new Date('2026-10-01T06:59:59Z')), '2026-09-30');
   assert.equal(nextQuotaReset(new Date('2026-10-01T06:59:59Z')).toISOString(), '2026-10-01T07:00:00.000Z');
   assert.equal(nextQuotaReset(new Date('2026-11-01T07:00:00Z')).toISOString(), '2026-11-02T08:00:00.000Z');
+});
+
+test('a failed question is refunded once without refunding shared provider usage', async () => {
+  const { quota, model, advance } = fixture();
+  const release = await quota.admit('failed-user');
+  await quota.reserveProviderCall(100);
+  assert.equal((await quota.usage('failed-user')).used, 1);
+  await release({ refundQuestion: true });
+  await release({ refundQuestion: true });
+  assert.equal((await quota.usage('failed-user')).used, 0);
+  assert.equal(model.records.get('day:2026-10-01:provider').count, 1);
+  advance(61000);
+  const success = await quota.admit('failed-user');
+  await success();
+  assert.equal((await quota.usage('failed-user')).used, 1);
 });
 test('two questions per rolling minute and five per day survive quota service restarts', async () => {
   const { quota, restart, advance } = fixture();

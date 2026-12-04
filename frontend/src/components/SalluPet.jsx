@@ -18,7 +18,11 @@ const SalluPet = ({ open, onOpen, visible, onVisibilityChange }) => {
   const motionFrame = useRef(null);
   const [nodding, setNodding] = useState(false);
   const [muted, setMuted] = useState(() => stored('toms_sallu_pet_muted'));
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const audio = useRef(null);
+  const audioUnlocked = useRef(false);
+  const soundTimer = useRef(null);
   const lastEmotionSound = useRef({});
   const [soundStatus, setSoundStatus] = useState('ready');
   const reactionBag = useRef([]);
@@ -66,6 +70,7 @@ const SalluPet = ({ open, onOpen, visible, onVisibilityChange }) => {
     cancelAnimationFrame(motionFrame.current);
     clearTimeout(reactionTimer.current); clearTimeout(bubbleTimer.current);
     clearTimeout(menuCloseTimer.current);
+    clearTimeout(soundTimer.current);
     audio.current?.close().catch(() => {});
   }, []);
   useEffect(() => {
@@ -183,20 +188,26 @@ const SalluPet = ({ open, onOpen, visible, onVisibilityChange }) => {
     document.addEventListener('click', approve, true);
     return () => document.removeEventListener('click', approve, true);
   }, [open, hidden, reducedMotion]);
-  const reactionSound = async (emotion = 'punch') => {
-    if (muted) { setSoundStatus('muted'); return; }
+  const reactionSound = async (emotion = 'punch', trusted = true) => {
+    if (mutedRef.current) { setSoundStatus('muted'); return; }
+    if (!trusted && !audioUnlocked.current) { setSoundStatus('blocked'); return; }
     if (emotion !== 'punch') {
       const now = Date.now(), gap = emotion === 'crying' ? 3000 : 1700;
       if (now - (lastEmotionSound.current[emotion] ?? -Infinity) < gap) return;
-      lastEmotionSound.current[emotion] = now;
     }
     try {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) throw new Error('Audio unavailable');
       if (!audio.current || audio.current.state === 'closed') audio.current = new Audio();
-      if (emotion === 'punch') await playPunchSound(audio.current);
-      else await playEmotionSound(audio.current, emotion);
+      const options = { canPlay: () => !mutedRef.current };
+      const played = emotion === 'punch' ? await playPunchSound(audio.current, options)
+        : await playEmotionSound(audio.current, emotion, options);
+      if (!played) { setSoundStatus('muted'); return; }
+      audioUnlocked.current = true;
+      if (emotion !== 'punch') lastEmotionSound.current[emotion] = Date.now();
       setSoundStatus('playing');
+      clearTimeout(soundTimer.current);
+      soundTimer.current = setTimeout(() => setSoundStatus('ready'), emotion === 'crying' ? 3000 : emotion === 'laughing' ? 1600 : 500);
     } catch { setSoundStatus('blocked'); }
   };
   const showReaction = (nextPose, expression, duration) => {
@@ -208,18 +219,18 @@ const SalluPet = ({ open, onOpen, visible, onVisibilityChange }) => {
     reactionTimer.current = setTimeout(() => { reacting.current = false; setPose('front'); }, duration);
     bubbleTimer.current = setTimeout(() => setBubble(''), duration + 600);
   };
-  const tickle = () => {
+  const tickle = (trusted = true) => {
     if (Date.now() - lastTickle.current < 450) return;
     lastTickle.current = Date.now(); punchHistory.current = [];
     showReaction('laughing', 'laughing', 1800);
-    void reactionSound('laughing');
+    void reactionSound('laughing', trusted);
   };
   const hoverTickle = event => {
     if (drag.current || event.pointerType !== 'mouse' || event.buttons) return;
     const now = Date.now(), previous = hoverStroke.current;
     if (!previous || now - previous.time > 260) { hoverStroke.current = { x: event.clientX, y: event.clientY, time: now }; return; }
     if (isStomachSwipe(event.clientX - previous.x, event.clientY - previous.y, now - previous.time, size)) {
-      hoverStroke.current = null; tickle();
+      hoverStroke.current = null; tickle(false);
     }
   };
   const react = () => {
@@ -268,9 +279,21 @@ const SalluPet = ({ open, onOpen, visible, onVisibilityChange }) => {
       onClick={event => clickPet(event, react)} aria-label="Poke Sallu" title="Click to poke; swipe belly to tickle" />
     <button type="button" className="sallu-pet__settings" aria-label="Sallu pet options" aria-expanded={menu} onPointerEnter={cancelMenuClose} onPointerLeave={scheduleMenuClose} onClick={() => { cancelMenuClose(); stop(); setMenu(!menu); }}>⋯</button>
     {menu && <div className="sallu-pet__menu" onPointerEnter={cancelMenuClose} onPointerLeave={scheduleMenuClose} onFocus={cancelMenuClose}>
-      {soundStatus === 'blocked' && !muted && <span className="sallu-pet__audio-status" role="status">Sound is blocked. Check this tab’s audio permission.</span>}
+      {soundStatus === 'blocked' && !muted && <span className="sallu-pet__audio-status" role="status">Tap Test sound to enable audio. If silent, check the tab mute and device volume.</span>}
       <button type="button" onClick={chat}>Talk to Sallu</button>
-      <button type="button" onClick={() => setMuted(current => { persist('toms_sallu_pet_muted', !current); return !current; })}>{muted ? 'Enable reaction sound' : 'Mute reaction sound'}</button>
+      <button type="button" onClick={() => {
+        const next = !mutedRef.current;
+        mutedRef.current = next; persist('toms_sallu_pet_muted', next); setMuted(next);
+        if (next) {
+          const currentAudio = audio.current; audio.current = null; audioUnlocked.current = false;
+          void currentAudio?.close().catch(() => {}); setSoundStatus('muted');
+        }
+        else void reactionSound();
+      }}>{muted ? 'Enable reaction sound' : 'Mute reaction sound'}</button>
+      <button type="button" onClick={() => {
+        mutedRef.current = false; persist('toms_sallu_pet_muted', false); setMuted(false);
+        void reactionSound();
+      }}>Test sound</button>
       <button type="button" onClick={hide}>Hide Sallu</button>
       <button type="button" onClick={() => setMenu(false)}>Close</button>
     </div>}

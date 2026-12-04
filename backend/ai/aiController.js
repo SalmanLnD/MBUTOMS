@@ -1,4 +1,4 @@
-import { chatWithAi, AI_UNAVAILABLE_MESSAGE, AiProviderBusyError } from './aiService.js';
+import { chatWithAi, AI_UNAVAILABLE_MESSAGE, AiProviderBusyError, AiUnavailableError, AiTimeoutError } from './aiService.js';
 import { aiQuota, AiQuotaError } from './aiQuota.js';
 import { ROLES } from '../utils/roles.js';
 import { confirmAiTopicTracker } from './aiTopicTracker.js';
@@ -20,6 +20,7 @@ const failure = (error, res) => {
     res.setHeader('Retry-After', String(Math.max(1, Math.ceil((error.resetAt - Date.now()) / 1000))));
     return res.status(error.status).json({ message: error.message, code: error.code, resetAt: error.resetAt.toISOString() });
   }
+  if (error instanceof AiUnavailableError) return res.status(error instanceof AiTimeoutError ? 504 : 503).json({ message: error.message, code: error.code });
   return res.status(503).json({ message: AI_UNAVAILABLE_MESSAGE });
 };
 export const createAiController = (service = chatWithAi, quota = aiQuota) => async (req, res) => {
@@ -29,12 +30,14 @@ export const createAiController = (service = chatWithAi, quota = aiQuota) => asy
     return res.status(400).json({ message: 'Send only a non-empty message of at most 2000 characters.' });
   }
   let release;
+  let failed = true;
   try {
     release = await quota.admit(String(req.user._id), req.user.role === ROLES.ADMIN);
     const result = await service({ message: req.body.message.trim(), req });
+    failed = false;
     res.json(result);
   } catch (error) { failure(error, res); }
-  finally { if (release) await release().catch(() => {}); }
+  finally { if (release) await release({ refundQuestion: failed }).catch(() => {}); }
 };
 export const createAiUsageController = (quota = aiQuota) => async (req, res) => {
   if (!access(req, res)) return;

@@ -67,10 +67,22 @@ export const cursorPose = (dx, dy) => {
   return dx < 0 ? 'gaze-12' : 'gaze-13';
 };
 
-export const playPunchSound = async ctx => {
-  // Resume must finish before scheduling; embedded browsers can suspend audio.
-  if (ctx.state !== 'running') await ctx.resume();
+export const resumePetAudio = async (ctx, { timeoutMs = 1500, canPlay = () => true } = {}) => {
+  if (!canPlay()) return false;
+  if (ctx.state !== 'running') {
+    let timer;
+    try {
+      await Promise.race([ctx.resume(), new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Tap Test sound to allow audio in this browser.')), timeoutMs);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
   if (ctx.state !== 'running') throw new Error('Audio is paused by the browser');
+  return canPlay();
+};
+
+export const playPunchSound = async (ctx, options) => {
+  if (!await resumePetAudio(ctx, options)) return false;
   const limiter = ctx.createWaveShaper();
   limiter.curve = Float32Array.from({ length: 2048 }, (_, index) => Math.tanh((index / 2047 * 2 - 1) * 1.6) * .98);
   limiter.connect(ctx.destination);
@@ -98,13 +110,13 @@ export const playPunchSound = async ctx => {
   noise.connect(filter); filter.connect(impact); impact.connect(limiter);
   noise.start(now);
   noise.onended = () => { noise.disconnect(); filter.disconnect(); impact.disconnect(); };
+  return true;
 };
 
 // Short cartoon vocal sounds, synthesized locally with a voiced source and
 // vowel formants. No speech service or downloaded audio is needed.
-export const playEmotionSound = async (ctx, emotion) => {
-  if (ctx.state !== 'running') await ctx.resume();
-  if (ctx.state !== 'running') throw new Error('Audio is paused by the browser');
+export const playEmotionSound = async (ctx, emotion, options) => {
+  if (!await resumePetAudio(ctx, options)) return false;
   const laugh = emotion === 'laughing', now = ctx.currentTime;
   const pulses = laugh ? 7 : 3;
   for (let i = 0; i < pulses; i++) {
@@ -129,4 +141,5 @@ export const playEmotionSound = async (ctx, emotion) => {
     voice.stop(start + duration + .02); vibrato.stop(start + duration + .02);
     voice.onended = () => { voice.disconnect(); vibrato.disconnect(); depth.disconnect(); filters.forEach(filter => filter.disconnect()); envelope.disconnect(); };
   }
+  return true;
 };

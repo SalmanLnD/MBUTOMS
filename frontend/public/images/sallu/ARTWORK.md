@@ -10,3 +10,5 @@ Shared prompt: preserve the approved adult facial likeness, short wavy black fri
 - portrait.png: dedicated head-and-shoulders avatar of the approved face.
 
 Gaze and reaction frame bounds in frontend/src/utils/salluSpriteFrames.json are measured from alpha content within each cell. Character poses retain the uniform 3x3 layout used by CSS walking animations. All final PNGs are stored beside this file.
+
+On 4 December 2026 the character and gaze atlases were regenerated with larger heads and facial features to match the emote scale, preserving the approved face, fit build and pose mappings. Gaze alpha bounds were remeasured.

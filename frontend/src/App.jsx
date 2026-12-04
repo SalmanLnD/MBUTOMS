@@ -15,6 +15,7 @@ import { PHOTO_PUNCH_ROLES } from './utils/photoPunchAccess.js';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const PhotoPunch = lazy(() => import('./pages/PhotoPunch.jsx'));
+const AfhAttendance = lazy(() => import('./pages/AfhAttendance.jsx'));
 const Trainers = lazy(() => import('./pages/Trainers.jsx'));
 const TrainerProfile = lazy(() => import('./pages/TrainerProfile.jsx'));
 const Venues = lazy(() => import('./pages/Venues.jsx'));
@@ -79,6 +80,7 @@ const App = () => (
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/afh-attendance" element={<ProtectedRoute roles={['admin', 'manager', 'campus_manager']} exact><AfhAttendance /></ProtectedRoute>} />
         <Route path="/punch-in" element={<ProtectedRoute roles={PHOTO_PUNCH_ROLES} exact><PhotoPunch /></ProtectedRoute>} />
         <Route path="/trainers" element={<Trainers />} />
         <Route path="/trainers/:id" element={<TrainerProfile />} />

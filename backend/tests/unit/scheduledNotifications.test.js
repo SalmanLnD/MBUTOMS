@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   createNotificationOnce, scheduledNotificationId, publishFeedbackAnnouncement,
   sendTopicTrackerReminders, groupPendingTrackerSessions,
+  shouldStartAfhReminders,
 } from '../../services/scheduledNotifications.js';
 import { getCurrentAnnouncement, dismissAnnouncement } from '../../controllers/announcementController.js';
 import AnnouncementReceipt from '../../models/AnnouncementReceipt.js';
@@ -10,6 +11,15 @@ import { FEEDBACK_ANNOUNCEMENT } from '../../utils/feedbackAnnouncement.js';
 
 const actor = async () => ({ _id: 'admin', name: 'Salman', role: 'admin' });
 const base = { scheduleId: 's1', trainerId: 't1', subjectId: 'subject', trackerStatus: 'pending', slot: 'S1', branchYearSection: 'CSE A' };
+test('HRMS reminders start at6pm and late-night startups do not send unexpected catch-up messages', () => {
+  const dateKey = '2026-12-03';
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1079 }), false);
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1080 }), true);
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1139 }), true);
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1333 }), false);
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1333 }, dateKey), true);
+  assert.equal(shouldStartAfhReminders({ dateKey, minutes: 1333 }, '2026-12-02'), false);
+});
 test('6 pm IST reminders include only pending teaching sessions and target campus replacements', async () => {
   const sent = new Map();
   const deps = { actor,

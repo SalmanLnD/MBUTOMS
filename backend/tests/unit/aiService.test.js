@@ -225,7 +225,8 @@ test('function calling preserves signatures and emits only final answer, never t
       return response([{ thought: true, text: 'hidden reasoning' }, { text: '2.5 hours. secret-test-key' }]);
     }),
     executeTool: async (name, args, context) => {
-      assert.equal(context, req);
+      assert.equal(context.user, req.user);
+      assert.equal(context.aiUserMessage, 'My hours today?');
       return { totalHours: 2.5 };
     },
   });
@@ -243,7 +244,7 @@ test('bounded loop runs at most three tool rounds and eight tools', async () => 
     client: clientFor(async () => { generations++; return response([{ functionCall: { name: 'get_my_timetable', args: {} } }]); }),
     executeTool: async () => { executions++; return { schedules: [] }; },
   });
-  assert.equal(executions, MAX_TOOL_ROUNDS);
+  assert.equal(executions, 1, 'Repeated read calls reuse the request-local result');
   assert.equal(generations, MAX_TOOL_ROUNDS + 1);
   assert.match(result.message, /lookup limit/);
   executions = 0;
@@ -251,7 +252,7 @@ test('bounded loop runs at most three tool rounds and eight tools', async () => 
     client: clientFor(async () => response(Array.from({ length: 4 }, () => ({ functionCall: { name: 'get_my_timetable', args: {} } })))),
     executeTool: async () => { executions++; return {}; },
   });
-  assert.equal(executions, MAX_TOOL_CALLS);
+  assert.equal(executions, 1, 'Duplicate reads share one lookup even across rounds');
 });
 
 test('provider errors, empty responses and missing key return a clean unavailable error', async () => {

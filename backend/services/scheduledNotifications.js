@@ -1,17 +1,12 @@
-import { createHash } from 'node:crypto';
-import mongoose from 'mongoose';
-import Notification from '../models/Notification.js';
+import { createNotificationOnce } from './notificationOnce.js';
+export { createNotificationOnce, scheduledNotificationId } from './notificationOnce.js';
+import { sendAfhAttendanceReminders } from './afhAttendanceReminders.js';
 import User from '../models/User.js';
 import { getIstNowParts } from '../utils/liveTrainerVenues.js';
 import { buildTopicTrackerSessions } from '../utils/topicTrackerSessions.js';
 import { FEEDBACK_ANNOUNCEMENT } from '../utils/feedbackAnnouncement.js';
 import { getCoordinatorSubjectIds } from '../utils/subjectCoordinatorAccess.js';
 
-export const scheduledNotificationId = (key) => new mongoose.Types.ObjectId(createHash('sha256').update(key).digest('hex').slice(0, 24));
-export const createNotificationOnce = async (key, data, model = Notification) => {
-  try { await model.create({ ...data, _id: scheduledNotificationId(key) }); return true; }
-  catch (error) { if (error.code === 11000) return false; throw error; }
-};
 const getActor = async () => User.findOne({ role: 'admin', isActive: true }).select('_id name role').lean();
 export const publishFeedbackAnnouncement = async (deps = {}) => {
   const actor = await (deps.actor || getActor)();
@@ -87,13 +82,27 @@ export const sendTopicTrackerReminders = async (now = new Date(), deps = {}) => 
 
 // Existing Render keep-awake health pings keep the service running. On restart
 // after 18:00 IST, retry today's reminders; deterministic IDs prevent duplicates.
+export const shouldStartAfhReminders = (clock, startedDate = '') => clock.minutes >= 1080
+  && (clock.minutes < 1140 || startedDate === clock.dateKey);
 export const startScheduledNotifications = () => {
   let running = false, reminderDate = '', announcementAt = 0;
+  let afhRunning = false, afhReminderDate = '';
+  let afhStartedDate = '';
   const tick = async () => {
     if (running) return;
     running = true;
     try {
       const now = new Date(), clock = getIstNowParts(now);
+      if (shouldStartAfhReminders(clock, afhStartedDate)
+        && !afhRunning && afhReminderDate !== clock.dateKey) {
+        afhRunning = true;
+        afhStartedDate = clock.dateKey;
+        // HRMS can be slow; do not delay the existing tracker/announcement jobs.
+        void sendAfhAttendanceReminders(now).then(result => {
+          if (!result.skipped && !result.retry) afhReminderDate = clock.dateKey;
+        }).catch(() => console.warn('HRMS attendance reminders will retry on the next minute.'))
+          .finally(() => { afhRunning = false; });
+      }
       if (now.getTime() - announcementAt > 3600000) {
         await publishFeedbackAnnouncement(); announcementAt = now.getTime();
       }

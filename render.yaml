@@ -47,6 +47,10 @@ services:
         value: production
       - key: RUN_STARTUP_SYNC
         value: "false"
+      - key: ATTENDANCE_HRMS_EXPORT_URL
+        sync: false
+      - key: ATTENDANCE_SHARE_API_KEY
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

@@ -21,7 +21,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { trainerValidation } from '../utils/validators.js';
 
 const resignValidation = [
-  body('successorTrainerId').notEmpty().withMessage('Permanent replacement trainer is required'),
+  body('successorTrainerId').optional({ values: 'falsy' }).isMongoId().withMessage('Invalid permanent replacement trainer'),
   body('resignationDate').isISO8601().withMessage('Resignation date is required'),
 ];
 

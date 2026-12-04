@@ -22,6 +22,7 @@ export const navItems = [
   { path: '/dashboard', label: 'Dashboard', Icon: DashboardIcon, roles: TRAINER_NAV },
   { path: '/punch-in', label: 'Punch In', Icon: FingerprintIcon, roles: PHOTO_PUNCH_ROLES, exact: true },
   { path: '/trainers', label: 'Trainers', Icon: TrainerIcon, roles: TRAINER_NAV },
+  { path: '/afh-attendance', label: 'AFH Attendance', Icon: CalendarIcon, roles: ['admin', 'manager', 'campus_manager'], exact: true },
   { path: '/subjects', label: 'Subjects', Icon: SubjectIcon, roles: TRAINER_NAV },
   { path: '/timetable', label: 'Timetable', Icon: CalendarIcon, roles: TRAINER_NAV },
   { path: '/venues', label: 'Venues', Icon: VenueIcon, roles: TRAINER_NAV },
