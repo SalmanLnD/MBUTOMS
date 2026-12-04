@@ -1,5 +1,5 @@
 .sallu-avatar { display: inline-block; position: relative; overflow: hidden; flex-shrink: 0; border-radius: 50%; background: var(--teal-soft,#e4f0f0); }
-.sallu-avatar__portrait { position: absolute; width: 220%; height: 220%; left: -65%; top: -7%; background: url('/images/sallu/character-atlas.png') 0 0 / 300% 300% no-repeat; transform-origin: 50% 25%; }
+.sallu-avatar__portrait { position: absolute; inset: 0; background: url('/images/sallu/portrait.png') center / cover no-repeat; transform-origin: 50% 25%; }
 .sallu-avatar--thinking .sallu-avatar__portrait { animation: sallu-portrait-think 1.8s ease-in-out infinite; }
 .sallu-avatar--speaking .sallu-avatar__portrait { animation: sallu-portrait-talk .25s ease-in-out 4; }
 @keyframes sallu-portrait-think { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
