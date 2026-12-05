@@ -104,9 +104,18 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
           const providerReason = provider === -1 && Number(error?.status) === 400
             ? String(error.message).match(/\b(API_KEY_INVALID|API_KEY_EXPIRED|API_KEY_SERVICE_BLOCKED|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_IP_ADDRESS_BLOCKED|CONSUMER_INVALID|SERVICE_DISABLED)\b/)?.[1]
             : undefined;
+          // Log the provider explanation only for the synthetic, tool-free smoke test.
+          let smokeTestDetail;
+          if (process.env.NODE_ENV === 'production' && message === 'Hello' && !tools.length && provider === -1 && Number(error?.status) === 400) {
+            try {
+              const detail = JSON.parse(error.message).error?.message;
+              if (typeof detail === 'string') smokeTestDetail = redactAiText(detail, env).slice(0, 240);
+            } catch { /* Non-JSON errors do not include a provider explanation. */ }
+          }
           if (process.env.NODE_ENV === 'production') console.warn('Sallu provider attempt failed', {
             provider: provider === -1 ? 'gemini' : 'backup', round, status: Number(error?.status) || null,
             ...(providerReason ? { reason: providerReason } : {}),
+            ...(smokeTestDetail ? { smokeTestDetail } : {}),
             code: ['AI_TIMEOUT', 'AI_EMPTY_RESPONSE', 'AI_RESPONSE_BLOCKED'].includes(error?.code) ? error.code : 'PROVIDER_ERROR',
           });
           if (signal.aborted) throw error;
