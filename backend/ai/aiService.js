@@ -82,7 +82,7 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
             toolConfig: { functionCallingConfig: { mode: round === MAX_TOOL_ROUNDS ? 'NONE' : 'AUTO' } } } : {}),
           automaticFunctionCalling: { disable: true },
           temperature: 0.1, maxOutputTokens: 1200,
-          thinkingConfig: { includeThoughts: false, thinkingLevel: 'MINIMAL' },
+          thinkingConfig: { includeThoughts: false },
           abortSignal: attemptSignal,
         },
         }), attemptSignal);

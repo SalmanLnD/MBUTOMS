@@ -28,7 +28,7 @@ test('500, 502, 504 and connection resets get one bounded retry with quota reser
   for (const error of [500, 502, 504, 'ECONNRESET']) {
     let attempts = 0; let reservations = 0;
     const result = await run(async (input) => {
-      assert.equal(input.config.thinkingConfig.thinkingLevel, 'MINIMAL');
+      assert.deepEqual(input.config.thinkingConfig, { includeThoughts: false });
       if (++attempts === 1) throw Object.assign(new Error('private'), typeof error === 'number' ? { status: error } : { code: error });
       return response([{ text: 'Ready' }]);
     }, { reserveProviderCall: async () => { reservations++; } });
