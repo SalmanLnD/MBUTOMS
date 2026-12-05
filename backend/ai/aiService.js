@@ -50,7 +50,7 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
   const hasGemini = env.GEMINI_API_KEY?.trim() || deps.client;
   if (!hasGemini && !backups.length) throw new AiUnavailableError();
   if (env.GEMINI_MODEL?.trim() && env.GEMINI_MODEL.trim() !== 'gemini-3.1-flash-lite') throw new AiUnavailableError();
-  const client = deps.client || (hasGemini && new GoogleGenAI({ apiKey: env.GEMINI_API_KEY, httpOptions: { timeout: 20_000, retryOptions: { attempts: 1 } } }));
+  const client = deps.client || (hasGemini && new GoogleGenAI({ apiKey: env.GEMINI_API_KEY.trim(), httpOptions: { timeout: 20_000, retryOptions: { attempts: 1 } } }));
   const reserve = deps.reserveProviderCall || aiQuota.reserveProviderCall;
   const execute = deps.executeTool || executeAiTool;
   const now = deps.now || new Date();
@@ -101,8 +101,12 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
           if (!content?.parts?.some((part) => part.functionCall || (part.text?.trim() && !part.thought))) throw Object.assign(new AiUnavailableError(), { code: 'AI_EMPTY_RESPONSE' });
           break;
         } catch (error) {
+          const providerReason = provider === -1 && Number(error?.status) === 400
+            ? String(error.message).match(/\b(API_KEY_INVALID|API_KEY_EXPIRED|API_KEY_SERVICE_BLOCKED|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_IP_ADDRESS_BLOCKED|CONSUMER_INVALID|SERVICE_DISABLED)\b/)?.[1]
+            : undefined;
           if (process.env.NODE_ENV === 'production') console.warn('Sallu provider attempt failed', {
             provider: provider === -1 ? 'gemini' : 'backup', round, status: Number(error?.status) || null,
+            ...(providerReason ? { reason: providerReason } : {}),
             code: ['AI_TIMEOUT', 'AI_EMPTY_RESPONSE', 'AI_RESPONSE_BLOCKED'].includes(error?.code) ? error.code : 'PROVIDER_ERROR',
           });
           if (signal.aborted) throw error;
