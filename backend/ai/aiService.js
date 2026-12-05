@@ -104,19 +104,17 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
           const providerReason = provider === -1 && Number(error?.status) === 400
             ? String(error.message).match(/\b(API_KEY_INVALID|API_KEY_EXPIRED|API_KEY_SERVICE_BLOCKED|API_KEY_HTTP_REFERRER_BLOCKED|API_KEY_IP_ADDRESS_BLOCKED|CONSUMER_INVALID|SERVICE_DISABLED)\b/)?.[1]
             : undefined;
-          // Log the provider explanation only for the synthetic, tool-free smoke test.
-          let smokeTestDetail;
-          if (process.env.NODE_ENV === 'production' && message === 'Hello' && !tools.length && provider === -1 && Number(error?.status) === 400) {
-            try {
-              const detail = JSON.parse(error.message).error?.message;
-              if (typeof detail === 'string') smokeTestDetail = redactAiText(detail, env).slice(0, 240);
-            } catch { /* Non-JSON errors do not include a provider explanation. */ }
+          if (provider === -1 && Number(error?.status) === 400
+            && /user location is not supported/i.test(String(error.message))) {
+            const locationError = new AiUnavailableError();
+            locationError.code = 'AI_PROVIDER_LOCATION_UNSUPPORTED';
+            locationError.message = 'Gemini is rejecting requests from the server’s location. Please contact your TOMS administrator.';
+            error = locationError;
           }
           if (process.env.NODE_ENV === 'production') console.warn('Sallu provider attempt failed', {
             provider: provider === -1 ? 'gemini' : 'backup', round, status: Number(error?.status) || null,
             ...(providerReason ? { reason: providerReason } : {}),
-            ...(smokeTestDetail ? { smokeTestDetail } : {}),
-            code: ['AI_TIMEOUT', 'AI_EMPTY_RESPONSE', 'AI_RESPONSE_BLOCKED'].includes(error?.code) ? error.code : 'PROVIDER_ERROR',
+            code: ['AI_TIMEOUT', 'AI_EMPTY_RESPONSE', 'AI_RESPONSE_BLOCKED', 'AI_PROVIDER_LOCATION_UNSUPPORTED'].includes(error?.code) ? error.code : 'PROVIDER_ERROR',
           });
           if (signal.aborted) throw error;
           if (provider + 1 < backups.length) {
@@ -183,7 +181,7 @@ export const chatWithAi = async ({ message, req }, deps = {}) => {
     throw new AiUnavailableError();
   } catch (error) {
     if (error instanceof AiQuotaError) throw error;
-    if (error instanceof AiTimeoutError) throw error;
+    if (error instanceof AiTimeoutError || error?.code === 'AI_PROVIDER_LOCATION_UNSUPPORTED') throw error;
     if (provider >= 0) throw new AiUnavailableError();
     if ([500, 502, 503, 504].includes(Number(error?.status || error?.code))) throw new AiProviderBusyError();
     if (error?.status === 429 || error?.code === 429) throw new AiQuotaError('AI_PROVIDER_LIMIT', 'Gemini’s free quota is temporarily exhausted. Please wait before trying again.');

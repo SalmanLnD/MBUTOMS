@@ -91,3 +91,12 @@ test('failed AI requests refund the personal question; successes do not', async 
   await createAiController(async () => ({ message: 'Ready' }), quota)({ ...req, body: { message: 'Hello' } }, res());
   assert.deepEqual(releases, [{ refundQuestion: true }, { refundQuestion: false }]);
 });
+
+test('Gemini location rejection returns an actionable error without retrying', async () => {
+  let attempts = 0;
+  await assert.rejects(run(async () => {
+    attempts++;
+    throw Object.assign(new Error('User location is not supported for the API use.'), { status: 400 });
+  }), { code: 'AI_PROVIDER_LOCATION_UNSUPPORTED' });
+  assert.equal(attempts, 1);
+});
