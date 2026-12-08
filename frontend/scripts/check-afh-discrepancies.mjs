@@ -57,7 +57,7 @@ try {
     await page.goto(`${base}/afh-attendance`);
     await page.getByRole('button', { name: 'Discrepancies', exact: true }).click();
     const details = page.getByRole('region', { name: 'Trainer attendance discrepancy details' });
-    await details.getByRole('cell', { name: 'TOMS working, AFH not Present', exact: true }).waitFor();
+    await details.getByRole('cell', { name: 'TOMS working, AFH not qualifying', exact: true }).waitFor();
     assert.match(await details.innerText(), /Absent/);
     checks++;
     // Leave and return while both snapshot and HRMS are slow: memory renders immediately.
@@ -65,7 +65,7 @@ try {
     holdSnapshot = true;
     await page.locator('a[href="/afh-attendance"]').first().evaluate(link => link.click());
     await page.getByRole('button', { name: 'Discrepancies', exact: true }).click();
-    await details.getByRole('cell', { name: 'TOMS working, AFH not Present', exact: true }).waitFor();
+    await details.getByRole('cell', { name: 'TOMS working, AFH not qualifying', exact: true }).waitFor();
     checks++;
     corrected = true;
     releaseSnapshot();

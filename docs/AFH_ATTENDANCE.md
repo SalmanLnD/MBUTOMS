@@ -49,7 +49,13 @@ The **Discrepancies** tab compares the saved AFH fragments with the computed
 TOMS trainer attendance grid for the selected month. It follows the December 1–3
 verification report: TOMS working means a nonempty OIF/IT value with type `oif`,
 `week_off_oif` or `holiday_oif`; AFH Present means exact HRMS `Present` status.
-Permission, WFH, Incomplete and Leave remain distinct. Leave/Absent pairs do not
+WFH and OD also match TOMS working when punch-out minus punch-in is at least
+8 hours; Permission requires at least 6 hours. Both valid same-day punches are
+required (24-hour HH:mm[:ss] or 12-hour AM/PM); missing, invalid or reversed
+punches do not qualify. The exported duration alone never substitutes for missing
+punches. Source statuses remain unchanged. The daily summary keeps exact Present
+matches and duration matches separate, and details show the calculated duration.
+Incomplete and Leave remain distinct. Leave/Absent pairs do not
 become discrepancies under this report's working-versus-Present definition.
 
 Daily totals show working/Present counts, both, either-side differences, missing
