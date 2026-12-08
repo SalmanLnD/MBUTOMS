@@ -26,7 +26,7 @@ import {
   applyOwnershipFloorsToTrainerSchedules,
   inheritedOwnershipFloorsByTrainer,
 } from './trainerTimetableOwnership.js';
-import { applyItOifAttendanceRules, allowsManualClassHandlingHours, resolveDefaultNoClassOif } from './attendanceOifRules.js';
+import { applyItOifAttendanceRules, allowsManualClassHandlingHours, isItOif, resolveDefaultNoClassOif } from './attendanceOifRules.js';
 import {
   attendanceTypeUsesOifNumber,
   formatTrainerAttendanceOifDisplay,
@@ -109,7 +109,7 @@ export const buildTrainerAttendanceExportPayload = async () => {
   );
   const allScheduleCodes = [...new Set([...codesByTrainer.values()].flat())];
 
-  const [logs, classHours, approvedLeaves, schedules, holidayMap, cancellationMap] = await Promise.all([
+  const [logs, classHours, leaveApplications, schedules, holidayMap, cancellationMap] = await Promise.all([
     TrainerDailyAttendance.find({
       trainer: { $in: trainerIds },
       date: { $gte: TRAINER_ATTENDANCE_TRACKING_START, $lte: rangeEnd },
@@ -117,10 +117,10 @@ export const buildTrainerAttendanceExportPayload = async () => {
     computeClassHandlingHoursBatch(trainerIds, dates, null, trainerRows),
     Leave.find({
       trainer: { $in: trainerIds },
-      status: 'approved',
+      status: { $in: ['pending', 'approved'] },
       ...getLeaveOverlapFilter(TRAINER_ATTENDANCE_TRACKING_START, rangeEnd),
     })
-      .select('trainer startDate endDate reason requestType scope affectedSchedules')
+      .select('trainer startDate endDate reason requestType scope affectedSchedules status')
       .lean(),
     Schedule.find({ trainerCode: { $in: allScheduleCodes } })
       .select(`_id trainerCode day ${SPECIAL_CLASS_FIELDS}`)
@@ -152,10 +152,17 @@ export const buildTrainerAttendanceExportPayload = async () => {
   const ownershipFloors = await inheritedOwnershipFloorsByTrainer(trainerIds);
   applyOwnershipFloorsToTrainerSchedules(schedulesByTrainer, ownershipFloors);
 
+  const leaveApplicationKeys = new Set();
   const fullDayLeaveKeys = new Set();
   const breakDateKeys = new Set();
-  approvedLeaves.forEach((leave) => {
+  leaveApplications.forEach((leave) => {
     const trainerId = leave.trainer.toString();
+    dates.forEach((date) => {
+      if (isDateWithinLeave(date, leave)) {
+        leaveApplicationKeys.add(`${trainerId}|${toAttendanceDateKey(date)}`);
+      }
+    });
+    if (leave.status !== 'approved') return;
     const dayScheduleIds = getLeaveWeekdayScheduleIds(
       leave,
       schedulesByTrainer.get(trainerId) || []
@@ -272,9 +279,11 @@ export const buildTrainerAttendanceExportPayload = async () => {
               employeeId: trainer.employeeId,
               oifNumber,
               classHandlingHours,
+              date,
+              hasLeaveApplication: leaveApplicationKeys.has(key),
             });
           }
-          if (log?.oifEntryMode === 'other' || allowsManualClassHandlingHours(oifNumber)) {
+          if (!isItOif(oifNumber) && (log?.oifEntryMode === 'other' || allowsManualClassHandlingHours(oifNumber))) {
             mockPrepHours = Number(log?.mockPrepHours || 0);
             classHandlingHours = log?.classHandlingHours != null
               ? Number(log.classHandlingHours)

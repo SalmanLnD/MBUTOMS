@@ -1,3 +1,4 @@
+import { toAttendanceDateKey, TRAINER_ATTENDANCE_TRACKING_START } from './attendanceTracking.js';
 import { isCampusSubjectOif, splitAttendanceOifNumbers } from './subjectOifCatalog.js';
 import { ADMIN_TRAINER_EMPLOYEE_ID } from './trainerMappings.js';
 
@@ -43,16 +44,24 @@ export const applyItOifAttendanceRules = ({ oifNumber, mockPrepHours, classHandl
 });
 
 /**
- * Default OIF for configured trainers on days with no class hours.
+ * Fill blank working-day OIFs through 8 December 2026 with IT.
+ * Callers exclude holidays, leave, week offs, and dates outside employment.
+ * Otherwise default configured trainers on days with no class hours.
  * Does not override a saved/entered OIF; callers keep the field editable.
  */
 export const resolveDefaultNoClassOif = ({
   employeeId,
   oifNumber,
   classHandlingHours = 0,
+  date,
+  hasLeaveApplication = false,
 } = {}) => {
   const existing = String(oifNumber || '').trim();
   if (existing) return existing;
+  const dateKey = toAttendanceDateKey(date);
+  if (dateKey && dateKey >= toAttendanceDateKey(TRAINER_ATTENDANCE_TRACKING_START) && dateKey <= '2026-12-08') {
+    return hasLeaveApplication ? '' : IT_OIF_CODE;
+  }
   if (Number(classHandlingHours) > 0) return '';
   const fallback = DEFAULT_NO_CLASS_OIF_BY_EMPLOYEE_ID[String(employeeId || '').trim()];
   return fallback || '';

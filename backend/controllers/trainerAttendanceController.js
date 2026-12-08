@@ -184,7 +184,7 @@ export const buildTrainerAttendanceGridPayload = async ({
   );
   const allScheduleCodes = [...new Set([...codesByTrainer.values()].flat())];
 
-  const [logs, classHoursCache, approvedLeaves, schedules, holidayMap, cancellationMap] = await Promise.all([
+  const [logs, classHoursCache, leaveApplications, schedules, holidayMap, cancellationMap] = await Promise.all([
     trainerIds.length
       ? TrainerDailyAttendance.find({
         trainer: { $in: trainerIds },
@@ -197,10 +197,10 @@ export const buildTrainerAttendanceGridPayload = async ({
     trainerIds.length
       ? Leave.find({
         trainer: { $in: trainerIds },
-        status: 'approved',
+        status: { $in: ['pending', 'approved'] },
         ...getLeaveOverlapFilter(rangeStart, rangeEnd),
       })
-        .select('trainer startDate endDate reason requestType scope affectedSchedules')
+        .select('trainer startDate endDate reason requestType scope affectedSchedules status')
         .lean()
       : [],
     allScheduleCodes.length
@@ -231,11 +231,18 @@ export const buildTrainerAttendanceGridPayload = async ({
   applyOwnershipFloorsToTrainerSchedules(schedulesByTrainer, ownershipFloors);
 
   const logMap = buildLogMap(logs);
+  const leaveApplicationKeys = new Set();
   const fullDayLeaveKeys = new Set();
   const breakDateKeys = new Set();
 
-  approvedLeaves.forEach((leave) => {
+  leaveApplications.forEach((leave) => {
     const trainerId = leave.trainer.toString();
+    dates.forEach((date) => {
+      if (isDateWithinLeave(date, leave)) {
+        leaveApplicationKeys.add(`${trainerId}|${toAttendanceDateKey(date)}`);
+      }
+    });
+    if (leave.status !== 'approved') return;
     const dayScheduleIds = getLeaveWeekdayScheduleIds(
       leave,
       schedulesByTrainer.get(trainerId) || []
@@ -401,9 +408,12 @@ export const buildTrainerAttendanceGridPayload = async ({
           employeeId: trainer.employeeId,
           oifNumber,
           classHandlingHours: timetableClassHours,
+          date,
+          hasLeaveApplication: leaveApplicationKeys.has(cacheKey),
         });
       }
       const classHoursEditable = !defaultWeekOff
+        && !isItOif(oifNumber)
         && !sundayNonWorking
         && (log?.oifEntryMode === 'other' || allowsManualClassHandlingHours(oifNumber));
 
