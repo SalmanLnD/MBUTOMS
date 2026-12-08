@@ -4,16 +4,19 @@ import { afhCellText, buildAfhMatrix } from '../utils/attendanceViews.js';
 import { getAfhMonthOptions, getAfhSnapshot, getAfhToday, mergeAfhDay, rememberAfhSnapshot } from '../utils/afhSnapshotCache.js';
 import { monthCalendarDates } from '../utils/trainerCalendarDates.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import AfhDiscrepancies from '../components/AfhDiscrepancies.jsx';
 import '../styles/afh-attendance.css';
 
 export default function AfhAttendance() {
   const { user } = useAuth();
   const today = getAfhToday();
   const [month, setMonth] = useState(() => getAfhToday().slice(0, 7));
-  const session = JSON.stringify([user?._id, user?.sessionVersion, user?.role, user?.impersonating]);
+  const session = JSON.stringify([user?._id, user?.sessionVersion, user?.role, user?.impersonating, user?.impersonator?._id]);
   const cacheKey = `${session}:${month}`;
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
+  const [view, setView] = useState('attendance');
+  const [comparisonError, setComparisonError] = useState('');
   const [loadedSnapshot, setLoadedSnapshot] = useState(() => ({ key: cacheKey, data: getAfhSnapshot(cacheKey) }));
   const snapshot = loadedSnapshot.key === cacheKey ? loadedSnapshot.data : getAfhSnapshot(cacheKey);
   const [error, setError] = useState('');
@@ -36,15 +39,27 @@ export default function AfhAttendance() {
       setLoading(true);
       setProgress(0);
       setError('');
+      setComparisonError('');
       try {
         let snapshotError = false;
         try {
           const { data } = await api.get('/afh-attendance/snapshot', { params: { month }, signal: controller.signal });
-          publish(data);
+          publish({ ...data, tomsGrid: current?.tomsGrid, tomsCheckedAt: current?.tomsCheckedAt });
         } catch (err) {
           if (controller.signal.aborted || isAbortError(err)) throw err;
           if ([401, 403].includes(err.response?.status)) throw err;
           snapshotError = true;
+        }
+        try {
+          const { data } = await api.get('/attendance/trainer-grid', {
+            params: { month, refresh: '1' }, signal: controller.signal,
+          });
+          if (data.month !== month || !Array.isArray(data.rows)) throw new Error('Unexpected TOMS attendance response');
+          publish({ ...current, tomsGrid: data, tomsCheckedAt: new Date().toISOString() });
+        } catch (err) {
+          if (controller.signal.aborted || isAbortError(err)) throw err;
+          if ([401, 403].includes(err.response?.status)) throw err;
+          setComparisonError('TOMS comparison could not refresh. Last checked TOMS data remains visible when available; discrepancies may be outdated.');
         }
         // Prioritize recent real dates; never wait through future December dates.
         const ranges = monthCalendarDates(month).filter(date => date <= getAfhToday()).reverse()
@@ -106,6 +121,10 @@ export default function AfhAttendance() {
         {loading ? 'Syncing…' : 'Refresh from HRMS'}
       </button>
     </div>
+    <div className="btn-group mb-3" role="group" aria-label="AFH attendance view">
+      <button type="button" className={`btn ${view === 'attendance' ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={view === 'attendance'} onClick={() => setView('attendance')}>Attendance</button>
+      <button type="button" className={`btn ${view === 'discrepancies' ? 'btn-primary' : 'btn-outline-primary'}`} aria-pressed={view === 'discrepancies'} onClick={() => setView('discrepancies')}>Discrepancies</button>
+    </div>
     <div className="card mb-3"><div className="card-body d-flex flex-wrap align-items-end gap-3">
       <div><label className="form-label" htmlFor="afh-month">Month</label>
         <select id="afh-month" className="form-select" value={month} onChange={event => setMonth(event.target.value)}>
@@ -119,12 +138,13 @@ export default function AfhAttendance() {
         </select></div>
     </div></div>
     {error && <div className="alert alert-danger" role="alert">{error}{snapshot && ' Showing available records; some dates may be missing or outdated.'}</div>}
+    {view === 'discrepancies' && comparisonError && <div className="alert alert-warning" role="alert">{comparisonError}</div>}
     <p className="small text-muted" role="status" aria-live="polite">
       {loading ? `Updating in background… ${progress}/${dates.filter(date => date <= today).length} dates checked. ` : ''}
       {snapshot ? `${snapshot.trainers?.length || 0} active MBU trainers · ${matrix.length} shown · ${visible.length} of ${records.length} records · ${snapshot.loadedDays || 0} saved dates${snapshot.latestSyncedAt ? ` · Last update: ${new Date(snapshot.latestSyncedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST` : ' · No saved HRMS data yet'}`
         : 'Loading the active trainer roster and saved attendance…'}
     </p>
-    <div className="table-responsive afh-matrix" tabIndex={0} role="region" aria-label="HRMS attendance by trainer and date" aria-busy={loading}>
+    {view === 'discrepancies' ? <AfhDiscrepancies snapshot={snapshot} month={month} today={today} search={search} status={status} loading={loading} /> : <div className="table-responsive afh-matrix" tabIndex={0} role="region" aria-label="HRMS attendance by trainer and date" aria-busy={loading}>
       <table className="table table-bordered align-middle">
         <caption>HRMS attendance matched by associate ID to active MBU trainers.</caption>
         <thead><tr><th scope="col" className="afh-trainer">Trainer</th>{dates.map(date => <th scope="col" key={date}>{new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' })}</th>)}</tr></thead>
@@ -142,6 +162,6 @@ export default function AfhAttendance() {
         </tr>)}</tbody>
       </table>
       {snapshot && !matrix.length && <p className="text-center text-muted py-4">No trainers match your filters.</p>}
-    </div>
+    </div>}
   </section>;
 }

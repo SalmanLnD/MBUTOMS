@@ -43,6 +43,30 @@ dates remain Upcoming. The displayed last update is the most recent successful
 fragment, not a claim that every day is fresh. Failed dates are listed explicitly.
 Background refresh runs while the screen is open, not as a scheduled job.
 
+## Live discrepancies
+
+The **Discrepancies** tab compares the saved AFH fragments with the computed
+TOMS trainer attendance grid for the selected month. It follows the December 1–3
+verification report: TOMS working means a nonempty OIF/IT value with type `oif`,
+`week_off_oif` or `holiday_oif`; AFH Present means exact HRMS `Present` status.
+Permission, WFH, Incomplete and Leave remain distinct. Leave/Absent pairs do not
+become discrepancies under this report's working-versus-Present definition.
+
+Daily totals show working/Present counts, both, either-side differences, missing
+AFH records and comparisons awaiting data. Details include employee ID, TOMS
+display/type, HRMS status, punches, comments and each AFH date's sync timestamp.
+Search, HRMS status and finding filters apply to details; daily totals cover the
+full active AFH roster. Future dates are excluded. Unsynced AFH dates and missing
+TOMS cells are awaiting data, never invented absences or matches.
+
+The existing bounded eight-entry session/month memory also holds the last TOMS
+grid and check time. Saved comparisons stay visible during refresh and on
+failures. Each background/manual cycle reloads database AFH snapshots (including
+scheduler updates), checks the current computed TOMS grid, then recomputes after
+every successful AFH fragment. Failures display a warning and keep saved data.
+On a browser reload, persisted AFH snapshots and a fresh computed TOMS read
+rebuild the comparison. No attendance or HRMS records are changed by comparison.
+
 ## Daily HRMS regularization reminders
 
 The backend scheduler starts checking at 18:00 Asia/Kolkata, independently of

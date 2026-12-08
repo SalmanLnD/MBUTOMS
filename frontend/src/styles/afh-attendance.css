@@ -7,3 +7,9 @@
 .afh-matrix td { font-size: .82rem; padding: 12px; }
 .afh-matrix .is-present { color: #12603e; background: #ecf8f1; }
 .afh-matrix .is-absent { color: #923b37; background: #fff0ef; }
+.afh-discrepancies { max-height: 65vh; }
+.afh-discrepancies th, .afh-discrepancies td { min-width: 110px; }
+.afh-discrepancies thead th { position: sticky; top: 0; background: var(--bs-body-bg, #fff); z-index: 1; }
+.afh-discrepancy-summary { max-height: 320px; }
+.afh-discrepancy-summary th, .afh-discrepancy-summary td { white-space: nowrap; }
+.afh-discrepancy-summary thead th { position: sticky; top: 0; background: var(--bs-body-bg, #fff); z-index: 1; }

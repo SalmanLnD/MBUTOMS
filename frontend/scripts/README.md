@@ -12,6 +12,7 @@ npm run test:interactions
 npm run test:modals
 npm run test:page-dialogs
 npm run test:modal-stack
+npm run test:afh-discrepancies
 ```
 
 Install Playwright in your development environment or set
@@ -27,6 +28,12 @@ allowed. The route sweep checks 14 routes at seven viewport sizes; the
 interaction suite checks navigation, scrollable dialogs, tabs, dropdowns,
 dark mode, and public pages. Screenshots support visual review; automated
 overflow checks alone do not prove every possible screen or dataset fits.
+
+The AFH discrepancy checks use local port 5178 by default (override with
+`RESPONSIVE_BASE_URL`) and synthetic attendance. At phone and desktop widths,
+they verify cached comparisons before slow requests complete, corrected HRMS
+records resolving mismatches, saved results surviving TOMS/HRMS failures, and
+month isolation. Screenshots go to `.tmp/afh-discrepancies` by default.
 
 The modal audit mounts the actual modal components through a development-only
 entry at `scripts/ui-audit/index.html`, using the same contexts and styles as

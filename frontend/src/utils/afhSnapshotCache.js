@@ -18,6 +18,8 @@ export function getAfhMonthOptions(today = getAfhToday()) {
   return months.reverse();
 }
 export function mergeAfhDay(snapshot, day) {
+  // An older source-cache response must not roll back a newer saved day.
+  if (Date.parse(snapshot?.daySyncedAt?.[day.start]) > Date.parse(day.syncedAt)) return snapshot;
   const trainers = day.trainers || snapshot?.trainers || [];
   const ids = new Set(trainers.map(trainer => trainer.employeeId));
   const timestamps = { ...(snapshot?.daySyncedAt || {}) };
