@@ -36,9 +36,9 @@ export default function TrainerAttendanceCalendar({ row, month, monthLabel, date
               {date?.holidayName && <div className="attendance-calendar__holiday" title={date.holidayName}>{date.holidayName}</div>}
               {future ? <p className="attendance-calendar__note">Upcoming</p> : !cell ? <p className="attendance-calendar__note">No record</p> : <>
                 <dl>
-                  <div><dt>Train</dt><dd>{Number(cell.classHandlingHours || 0).toFixed(1)}h</dd></div>
-                  <div><dt>Mock</dt><dd>{Number(cell.mockPrepHours || 0).toFixed(1)}h</dd></div>
-                  <div title={foodLabels[cell.foodAllowance] || 'None'}><dt>Food</dt><dd aria-label={foodLabels[cell.foodAllowance] || 'None'}>{foodShortLabels[cell.foodAllowance] || 'None'}</dd></div>
+                  <div className="attendance-calendar__training"><dt className="visually-hidden">Training hours</dt><dd>{Number(cell.classHandlingHours || 0).toFixed(1)}h</dd></div>
+                  <div className="attendance-calendar__mock"><dt className="visually-hidden">Mock / prep hours</dt><dd>{Number(cell.mockPrepHours || 0).toFixed(1)}h</dd></div>
+                  <div title={foodLabels[cell.foodAllowance] || 'None'}><dt className="visually-hidden">Food allowance</dt><dd aria-label={foodLabels[cell.foodAllowance] || 'None'}>{foodShortLabels[cell.foodAllowance] || 'None'}</dd></div>
                 </dl>
               </>}
             </td>;
@@ -51,7 +51,10 @@ export default function TrainerAttendanceCalendar({ row, month, monthLabel, date
       <span>Training <strong>{Number(row.totals?.classHandlingHours || 0).toFixed(1)} h</strong></span>
       <span>Mock / prep <strong>{Number(row.totals?.mockPrepHours || 0).toFixed(1)} h</strong></span>
       <span>Food allowance <strong>{marked} marked days</strong></span>
-      <small>B: Breakfast · L: Lunch · D: Dinner</small>
+      <div className="attendance-calendar__legend">
+        <span>Cell format: date + OIF → <span className="attendance-calendar__training">Training hours</span> + <span className="attendance-calendar__mock">Mock / prep hours</span> → food allowance.</span>
+        <span>B: Breakfast · L: Lunch · D: Dinner · None: No allowance</span>
+      </div>
     </footer>
   </article>;
 }
