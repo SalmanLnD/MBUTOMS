@@ -26,7 +26,14 @@ import {
   applyOwnershipFloorsToTrainerSchedules,
   inheritedOwnershipFloorsByTrainer,
 } from './trainerTimetableOwnership.js';
-import { applyItOifAttendanceRules, allowsManualClassHandlingHours, isItOif, resolveDefaultNoClassOif } from './attendanceOifRules.js';
+import {
+  applyItOifAttendanceRules,
+  allowsManualClassHandlingHours,
+  DEFAULT_IT_OIF_END_DATE,
+  isItOif,
+  IT_OIF_CODE,
+  resolveDefaultNoClassOif,
+} from './attendanceOifRules.js';
 import {
   attendanceTypeUsesOifNumber,
   formatTrainerAttendanceOifDisplay,
@@ -282,6 +289,15 @@ export const buildTrainerAttendanceExportPayload = async () => {
               date,
               hasLeaveApplication: leaveApplicationKeys.has(key),
             });
+            if (
+              !log
+              && trainer.employeeId
+              && oifNumber === IT_OIF_CODE
+              && dateKey >= '2026-12-01'
+              && dateKey <= DEFAULT_IT_OIF_END_DATE
+            ) {
+              authoritativeDates.push({ employeeId: trainer.employeeId, date: dateKey });
+            }
           }
           if (!isItOif(oifNumber) && (log?.oifEntryMode === 'other' || allowsManualClassHandlingHours(oifNumber))) {
             mockPrepHours = Number(log?.mockPrepHours || 0);

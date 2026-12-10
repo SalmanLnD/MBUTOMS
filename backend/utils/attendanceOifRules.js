@@ -6,6 +6,7 @@ export const IT_OIF_CODE = 'IT';
 export const CA26421_OIF_CODE = 'CA26421';
 export const IT_MOCK_PREP_HOURS = 7;
 export const OIF_NUMBER_MAX_LENGTH = 120;
+export const DEFAULT_IT_OIF_END_DATE = '2026-12-10';
 
 const isItToken = (token) => token === IT_OIF_CODE || token === CA26421_OIF_CODE || token.startsWith(IT_OIF_CODE);
 
@@ -44,7 +45,7 @@ export const applyItOifAttendanceRules = ({ oifNumber, mockPrepHours, classHandl
 });
 
 /**
- * Fill blank working-day OIFs through 8 December 2026 with IT.
+ * Fill blank working-day OIFs through 10 December 2026 with IT.
  * Callers exclude holidays, leave, week offs, and dates outside employment.
  * Otherwise default configured trainers on days with no class hours.
  * Does not override a saved/entered OIF; callers keep the field editable.
@@ -59,7 +60,7 @@ export const resolveDefaultNoClassOif = ({
   const existing = String(oifNumber || '').trim();
   if (existing) return existing;
   const dateKey = toAttendanceDateKey(date);
-  if (dateKey && dateKey >= toAttendanceDateKey(TRAINER_ATTENDANCE_TRACKING_START) && dateKey <= '2026-12-08') {
+  if (dateKey && dateKey >= toAttendanceDateKey(TRAINER_ATTENDANCE_TRACKING_START) && dateKey <= DEFAULT_IT_OIF_END_DATE) {
     return hasLeaveApplication ? '' : IT_OIF_CODE;
   }
   if (Number(classHandlingHours) > 0) return '';

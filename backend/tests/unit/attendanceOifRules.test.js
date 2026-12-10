@@ -80,15 +80,15 @@ test('Salman defaults to CA26421 only on no-class days without a saved OIF', () 
 });
 
 
-test('blank working-day OIF defaults to IT through 8 December 2026 inclusive', () => {
-  for (const date of ['2026-07-01', '2026-12-07', '2026-12-08']) {
+test('blank working-day OIF defaults to IT through 10 December 2026 inclusive', () => {
+  for (const date of ['2026-07-01', '2026-12-08', '2026-12-09', '2026-12-10']) {
     assert.equal(resolveDefaultNoClassOif({ date, classHandlingHours: 4 }), 'IT');
     assert.equal(resolveDefaultNoClassOif({ date, employeeId: ADMIN_TRAINER_EMPLOYEE_ID }), 'IT');
     assert.equal(resolveDefaultNoClassOif({ date, oifNumber: '  ' }), 'IT');
     assert.equal(resolveDefaultNoClassOif({ date, oifNumber: 'CT27008' }), 'CT27008');
     assert.equal(resolveDefaultNoClassOif({ date, hasLeaveApplication: true }), '');
   }
-  for (const date of ['2026-06-30', '2026-12-09', '2027-12-08', 'invalid']) {
+  for (const date of ['2026-06-30', '2026-12-11', '2027-12-10', 'invalid']) {
     assert.equal(resolveDefaultNoClassOif({ date }), '');
   }
 });
