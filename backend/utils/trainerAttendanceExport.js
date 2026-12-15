@@ -90,14 +90,14 @@ const buildDecemberExitRows = (trainers, exportRowsById, sourceDateKeys, rangeEn
   const endDate = new Date(`${end}T00:00:00.000Z`);
   const dates = getAttendanceCalendarDates(startDate, endDate);
   const dateKeys = dates.map(toAttendanceDateKey);
-  const headers = [['Trainer', 'Employee ID'], ['', '']];
+  const headers = [['Trainer', 'Employee ID', 'Last Working Day'], ['', '', '']];
   dateKeys.forEach((key) => {
     headers[0].push(formatDateHeader(key), '', '', '');
     headers[1].push(...DAILY_FIELDS);
   });
   const rows = trainers.map((trainer) => {
-    const row = [trainer.name || '', trainer.employeeId || ''];
     const lastWorkingDate = toAttendanceDateKey(trainer.resignationDate);
+    const row = [trainer.name || '', trainer.employeeId || '', lastWorkingDate ? formatDateHeader(lastWorkingDate) : ''];
     const exportRow = exportRowsById.get(trainer._id.toString()) || [];
     dateKeys.forEach((dateKey) => {
       if (dateKey > rangeEnd) {
@@ -114,7 +114,7 @@ const buildDecemberExitRows = (trainers, exportRowsById, sourceDateKeys, rangeEn
     });
     return row;
   });
-  return { rows: headers.concat(rows), dateGroupSize: DAILY_FIELDS.length, frozenRows: 2, frozenColumns: 2 };
+  return { rows: headers.concat(rows), dateGroupSize: DAILY_FIELDS.length, frozenRows: 2, frozenColumns: 3 };
 };
 
 export const buildTrainerAttendanceExportPayload = async () => {
