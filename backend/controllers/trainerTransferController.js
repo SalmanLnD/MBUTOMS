@@ -77,7 +77,7 @@ const finalizeExitTransfer = async ({
   if (Number.isNaN(exitDate.getTime())) {
     return res.status(400).json({ message: 'Enter a valid last working date.' });
   }
-  const hasAssignedClasses = await trainerHasOwnedSlots(sourceTrainer, mode === 'relocate' ? exitDate : undefined);
+  const hasAssignedClasses = await trainerHasOwnedSlots(sourceTrainer, exitDate);
   const requiresPermanentReplacement = shouldRequirePermanentReplacement({
     mode,
     hasAssignedClasses,
