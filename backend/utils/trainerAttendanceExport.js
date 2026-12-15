@@ -96,12 +96,23 @@ const buildDecemberExitRows = (trainers, exportRowsById, sourceDateKeys, rangeEn
     headers[1].push(...DAILY_FIELDS);
   });
   const rows = trainers.map((trainer) => {
-    const lastWorkingDate = toAttendanceDateKey(trainer.resignationDate);
+    const transferEffectiveDate = toAttendanceDateKey(trainer.roleTransferEffectiveDate);
+    const resignationDate = toAttendanceDateKey(trainer.resignationDate);
+    const transferLwd = transferEffectiveDate
+      ? toAttendanceDateKey(new Date(new Date(`${transferEffectiveDate}T00:00:00.000Z`).getTime() - 86400000))
+      : '';
+    const lastWorkingDate = transferLwd && (!resignationDate || resignationDate >= transferEffectiveDate)
+      ? transferLwd
+      : resignationDate;
     const row = [trainer.name || '', trainer.employeeId || '', lastWorkingDate ? formatDateHeader(lastWorkingDate) : ''];
     const exportRow = exportRowsById.get(trainer._id.toString()) || [];
     dateKeys.forEach((dateKey) => {
+      if (lastWorkingDate && dateKey > lastWorkingDate) {
+        row.push('Exit', 0, 0, formatFoodAllowance(''));
+        return;
+      }
       if (dateKey > rangeEnd) {
-        row.push(...(dateKey > lastWorkingDate ? ['Exit', 0, 0, formatFoodAllowance('')] : ['', '', '', '']));
+        row.push('', '', '', '');
         return;
       }
       const sourceDateIndex = sourceDateKeys.indexOf(dateKey);
@@ -134,13 +145,23 @@ export const buildTrainerAttendanceExportPayload = async () => {
     .lean();
   const decemberYear = today.getUTCFullYear();
   const decemberExitTrainers = await Trainer.find({
-    employmentStatus: { $in: ['resigned', 'relocated'] },
-    resignationDate: {
-      $gte: new Date(`${decemberYear}-12-01T00:00:00.000Z`),
-      $lte: new Date(`${decemberYear}-12-31T00:00:00.000Z`),
-    },
+    $or: [
+      {
+        employmentStatus: { $in: ['resigned', 'relocated'] },
+        resignationDate: {
+          $gte: new Date(`${decemberYear}-12-01T00:00:00.000Z`),
+          $lte: new Date(`${decemberYear}-12-31T00:00:00.000Z`),
+        },
+      },
+      {
+        roleTransferEffectiveDate: {
+          $gte: new Date(`${decemberYear}-12-01T00:00:00.000Z`),
+          $lte: new Date(`${decemberYear}-12-31T00:00:00.000Z`),
+        },
+      },
+    ],
   })
-    .select('name employeeId status directoryReactivatedAt scheduleTrainerCodes employmentStatus resignationDate joiningDate createdAsBulkReplacement replacementAttendanceFrom replacementAttendanceTo')
+    .select('name employeeId status directoryReactivatedAt scheduleTrainerCodes employmentStatus resignationDate roleTransferEffectiveDate joiningDate createdAsBulkReplacement replacementAttendanceFrom replacementAttendanceTo')
     .sort({ name: 1 })
     .lean();
   const replacementWindows = await loadBulkReplacementAttendanceWindows();
