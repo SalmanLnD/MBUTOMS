@@ -9,8 +9,8 @@ import {
 import { buildRtetDebugForSubjectDate } from '../utils/rtetExport.js';
 
 export const exportTrainerAttendanceForSheets = async (req, res) => {
-  if (req.query?.syncVersion !== '2') return res.status(409).json({
-    message: 'Update the attendance Apps Script from TOMS Sheet setup before syncing. Version 2 preserves Exit history and restores reactivated trainers.',
+  if (req.query?.syncVersion !== '3') return res.status(409).json({
+    message: 'Update the attendance Apps Script from TOMS Sheet setup before syncing. Version 3 preserves Exit history by leaving the existing Exit tab unchanged and syncing December exits to a separate Dec Exits tab.',
   });
   res.json(await exportTrainerAttendance());
 };

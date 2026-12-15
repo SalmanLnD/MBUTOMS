@@ -82,6 +82,66 @@ const formatDateHeader = (dateKey) => {
   }).format(new Date(Date.UTC(year, month - 1, day, 12)));
 };
 
+const buildDecemberExitRows = async () => {
+  const year = getAttendanceToday().getUTCFullYear();
+  const start = `${year}-12-01`;
+  const end = `${year}-12-31`;
+  const startDate = new Date(`${start}T00:00:00.000Z`);
+  const endDate = new Date(`${end}T00:00:00.000Z`);
+  const dates = getAttendanceCalendarDates(startDate, endDate);
+  const dateKeys = dates.map(toAttendanceDateKey);
+  const trainers = await Trainer.find({
+    employmentStatus: { $in: ['resigned', 'relocated'] },
+    resignationDate: { $gte: startDate, $lte: endDate },
+  }).select('name employeeId resignationDate scheduleTrainerCodes joiningDate').sort({ name: 1 }).lean();
+
+  const headers = [['Trainer', 'Employee ID'], ['', '']];
+  dateKeys.forEach((key) => {
+    headers[0].push(formatDateHeader(key), '', '', '');
+    headers[1].push(...DAILY_FIELDS);
+  });
+  if (!trainers.length) return { rows: headers, dateGroupSize: DAILY_FIELDS.length, frozenRows: 2, frozenColumns: 2 };
+
+  const ids = trainers.map((trainer) => trainer._id);
+  const [logs, classHours] = await Promise.all([
+    TrainerDailyAttendance.find({ trainer: { $in: ids }, date: { $gte: startDate, $lte: endDate } }).lean(),
+    computeClassHandlingHoursBatch(ids, dates, null, trainers),
+  ]);
+  const logsByKey = new Map(logs.map((log) => [`${log.trainer.toString()}|${toAttendanceDateKey(log.date)}`, log]));
+  const rows = trainers.map((trainer) => {
+    const row = [trainer.name || '', trainer.employeeId || ''];
+    const lastWorkingDate = toAttendanceDateKey(trainer.resignationDate);
+    dateKeys.forEach((dateKey) => {
+      const log = logsByKey.get(`${trainer._id.toString()}|${dateKey}`);
+      if (dateKey > lastWorkingDate) {
+        row.push('Exit', 0, 0, formatFoodAllowance(''));
+        return;
+      }
+      if (!log) {
+        row.push('', 0, 0, formatFoodAllowance(''));
+        return;
+      }
+      const oif = attendanceTypeUsesOifNumber(log.attendanceType)
+        ? formatTrainerAttendanceOifDisplay(log.attendanceType, log.oifNumber || '')
+        : formatTrainerAttendanceOifDisplay(log.attendanceType, '');
+      const isNonWorking = log.attendanceType !== TRAINER_ATTENDANCE_TYPES.OIF;
+      const resolved = applyItOifAttendanceRules({
+        oifNumber: log.oifNumber || '',
+        mockPrepHours: log.mockPrepHours || 0,
+        classHandlingHours: log.classHandlingHours ?? classHours.get(`${trainer._id.toString()}|${dateKey}`) ?? 0,
+      });
+      row.push(
+        oif,
+        isNonWorking ? 0 : resolved.mockPrepHours,
+        isNonWorking ? 0 : resolved.classHandlingHours,
+        formatFoodAllowance(log.foodAllowance || '')
+      );
+    });
+    return row;
+  });
+  return { rows: headers.concat(rows), dateGroupSize: DAILY_FIELDS.length, frozenRows: 2, frozenColumns: 2 };
+};
+
 export const buildTrainerAttendanceExportPayload = async () => {
   const today = getAttendanceToday();
   const monthKeys = getAttendanceExportMonthKeys();
@@ -326,7 +386,8 @@ export const buildTrainerAttendanceExportPayload = async () => {
     });
 
   return {
-    syncVersion: 2,
+    syncVersion: 3,
+    decemberExits: await buildDecemberExitRows(),
     inactiveEmployeeIds: (await Trainer.find({ status: { $ne: 'active' } }).select('employeeId').lean()).map(trainer => String(trainer.employeeId)),
     authoritativeDates,
     sheetName: 'Trainer Attendance from July 13',

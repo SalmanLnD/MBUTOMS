@@ -95,21 +95,16 @@ function syncRTETOnly() {
 }
 
 function syncAttendanceSheet() {
-  var payload = fetchTomsJson(EXPORT_URL + (EXPORT_URL.indexOf('?') === -1 ? '?' : '&') + 'syncVersion=2');
+  var payload = fetchTomsJson(EXPORT_URL + (EXPORT_URL.indexOf('?') === -1 ? '?' : '&') + 'syncVersion=3');
   var rows = payload.rows || [];
-  if (payload.syncVersion !== 2 || rows.length < 2) throw new Error('Attendance payload is incomplete; existing rows were preserved.');
+  if (payload.syncVersion !== 3 || rows.length < 2) throw new Error('Attendance payload is incomplete; existing rows were preserved.');
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   var sheetName = payload.sheetName || DEFAULT_SHEET_NAME;
   var sheet = spreadsheet.getSheetByName(sheetName);
   if (!sheet) {
     sheet = spreadsheet.insertSheet(sheetName);
   }
-  var restored = [];
-  if (payload.syncVersion >= 2 && rows.length >= 2) {
-    var migration = prepareAttendanceMoves(spreadsheet, sheet, payload);
-    rows = migration.rows;
-    restored = migration.restored;
-  }
+  if (payload.syncVersion >= 2 && rows.length >= 2) rows = mergeCurrentActiveAttendance(sheet, rows, payload);
 
   if (!rows.length) {
     sheet.clear();
@@ -159,12 +154,63 @@ function syncAttendanceSheet() {
       sheet.setColumnWidths(3, maxColumns - 2, 90);
     }
   }
-  // Delete restored Exit snapshots only after the active sheet write succeeded.
-  if (restored.length) {
-    SpreadsheetApp.flush();
-    var exit = spreadsheet.getSheetByName('Exit');
-    restored.sort(function(a, b) { return b - a; }).forEach(function(row) { exit.deleteRows(row - 2, 3); });
+  syncDecemberExits(spreadsheet, payload.decemberExits);
+}
+
+function mergeCurrentActiveAttendance(sheet, rows, payload) {
+  var active = {};
+  rows.slice(2).forEach(function(row) { active[String(row[1])] = true; });
+  var snapshots = [];
+  var last = sheet.getLastRow();
+  var width = sheet.getLastColumn();
+  if (last >= 3 && width >= 2) {
+    var values = sheet.getRange(1, 1, last, width).getValues();
+    values.slice(2).forEach(function(row) {
+      if (active[String(row[1])]) snapshots.push({ headers: values.slice(0, 2), row: row });
+    });
   }
+  return mergeAttendanceHistory(rows, snapshots, payload.authoritativeDates,
+    Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd'));
+}
+
+function syncDecemberExits(spreadsheet, payload) {
+  if (!payload || !payload.rows || payload.rows.length < 2) {
+    throw new Error('December Exit payload is incomplete; existing Dec Exits sheet was preserved.');
+  }
+  var rows = payload.rows;
+  var maxColumns = rows.reduce(function(max, row) { return Math.max(max, row.length); }, 1);
+  var sheet = spreadsheet.getSheetByName('Dec Exits');
+  if (!sheet) sheet = spreadsheet.insertSheet('Dec Exits');
+  if (sheet.getMaxColumns() < maxColumns) {
+    sheet.insertColumnsAfter(sheet.getMaxColumns(), maxColumns - sheet.getMaxColumns());
+  }
+  if (sheet.getMaxRows() < rows.length) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), rows.length - sheet.getMaxRows());
+  }
+  sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getMaxColumns()).breakApart();
+  sheet.clear();
+  var padded = rows.map(function(row) {
+    var copy = row.slice();
+    while (copy.length < maxColumns) copy.push('');
+    return copy;
+  });
+  sheet.getRange(1, 1, rows.length, maxColumns).setValues(padded);
+  var groupSize = payload.dateGroupSize || 4;
+  for (var column = 3; column <= maxColumns; column += groupSize) {
+    sheet.getRange(1, column, 1, groupSize).merge();
+  }
+  sheet.setFrozenRows(payload.frozenRows || 2);
+  sheet.setFrozenColumns(payload.frozenColumns || 2);
+  sheet.getRange(1, 1, rows.length, maxColumns)
+    .setHorizontalAlignment('center')
+    .setVerticalAlignment('middle')
+    .setWrap(true)
+    .setBorder(true, true, true, true, true, true);
+  sheet.getRange(1, 1, 2, maxColumns).setFontWeight('bold').setBackground('#d9ead3');
+  if (rows.length > 2) sheet.getRange(3, 1, rows.length - 2, 2).setFontWeight('bold');
+  sheet.setColumnWidth(1, 180);
+  sheet.setColumnWidth(2, 100);
+  if (maxColumns > 2) sheet.setColumnWidths(3, maxColumns - 2, 90);
 }
 
 function attendanceDateKey(value) {
