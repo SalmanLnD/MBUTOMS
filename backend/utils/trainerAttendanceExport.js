@@ -101,9 +101,7 @@ const buildDecemberExitRows = (trainers, exportRowsById, sourceDateKeys, rangeEn
     const transferLwd = transferEffectiveDate
       ? toAttendanceDateKey(new Date(new Date(`${transferEffectiveDate}T00:00:00.000Z`).getTime() - 86400000))
       : '';
-    const lastWorkingDate = transferLwd && (!resignationDate || resignationDate >= transferEffectiveDate)
-      ? transferLwd
-      : resignationDate;
+    const lastWorkingDate = resignationDate || transferLwd;
     const row = [trainer.name || '', trainer.employeeId || '', lastWorkingDate ? formatDateHeader(lastWorkingDate) : ''];
     const exportRow = exportRowsById.get(trainer._id.toString()) || [];
     dateKeys.forEach((dateKey) => {
