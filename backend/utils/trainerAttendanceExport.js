@@ -103,9 +103,14 @@ const buildDecemberExitRows = async () => {
   if (!trainers.length) return { rows: headers, dateGroupSize: DAILY_FIELDS.length, frozenRows: 2, frozenColumns: 2 };
 
   const ids = trainers.map((trainer) => trainer._id);
-  const [logs, classHours] = await Promise.all([
+  const [logs, classHours, leaveApplications] = await Promise.all([
     TrainerDailyAttendance.find({ trainer: { $in: ids }, date: { $gte: startDate, $lte: endDate } }).lean(),
     computeClassHandlingHoursBatch(ids, dates, null, trainers),
+    Leave.find({
+      trainer: { $in: ids },
+      status: 'approved',
+      ...getLeaveOverlapFilter(startDate, endDate),
+    }).select('trainer startDate endDate reason requestType scope affectedSchedules status').lean(),
   ]);
   const logsByKey = new Map(logs.map((log) => [`${log.trainer.toString()}|${toAttendanceDateKey(log.date)}`, log]));
   const rows = trainers.map((trainer) => {
@@ -115,6 +120,31 @@ const buildDecemberExitRows = async () => {
       const log = logsByKey.get(`${trainer._id.toString()}|${dateKey}`);
       if (dateKey > lastWorkingDate) {
         row.push('Exit', 0, 0, formatFoodAllowance(''));
+        return;
+      }
+      const approvedLeave = leaveApplications.find((leave) =>
+        leave.trainer.toString() === trainer._id.toString()
+        && leave.requestType !== 'break'
+        && isFullDayLeave(leave)
+        && isDateWithinLeave(dateKey, leave)
+      );
+      const approvedBreak = leaveApplications.find((leave) =>
+        leave.trainer.toString() === trainer._id.toString()
+        && leave.requestType === 'break'
+        && isFullDayLeave(leave)
+        && isDateWithinLeave(dateKey, leave)
+      );
+      if (approvedLeave || approvedBreak) {
+        const date = new Date(`${dateKey}T00:00:00.000Z`);
+        const attendanceType = approvedBreak
+          ? TRAINER_ATTENDANCE_TYPES.BREAK
+          : resolveApprovedLeaveAttendanceType(isAttendanceSundayDate(date), log?.attendanceType, false);
+        row.push(
+          formatTrainerAttendanceOifDisplay(attendanceType, ''),
+          0,
+          0,
+          formatFoodAllowance('')
+        );
         return;
       }
       if (!log) {
