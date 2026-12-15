@@ -670,7 +670,7 @@ export const upsertTrainerDailyAttendance = async (req, res) => {
   }
 
   const existingRecord = await TrainerDailyAttendance.findOne({ trainer, date: day })
-    .select('attendanceType')
+    .select('attendanceType oifEntryMode')
     .lean();
   const previousType = existingRecord?.attendanceType || null;
 
@@ -742,6 +742,9 @@ export const upsertTrainerDailyAttendance = async (req, res) => {
         date: day,
         attendanceType: resolvedAttendanceType,
         oifNumber: finalOifNumber,
+        oifEntryMode: isItOif(finalOifNumber)
+          ? 'it'
+          : existingRecord?.oifEntryMode === 'it' ? null : existingRecord?.oifEntryMode,
         mockPrepHours: finalMockHours,
         classHandlingHours: storedClassHandlingHours,
         foodAllowance: resolvedFoodAllowance,

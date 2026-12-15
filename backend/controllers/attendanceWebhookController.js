@@ -154,10 +154,18 @@ export const recordWhatsappPunchIn = async (req, res) => {
     attendanceType: isOfficialHoliday
       ? TRAINER_ATTENDANCE_TYPES.HOLIDAY_OIF
       : TRAINER_ATTENDANCE_TYPES.OIF,
-    oifNumber: trimmedOif,
+    // Preserve an explicit IT designation set in TOMS when WhatsApp later
+    // backfills the trainer's scheduled OIF code for the same date.
+    oifNumber: (existing?.oifEntryMode === 'it' || isItOif(existing?.oifNumber))
+      && trimmedOif && !isItOif(trimmedOif)
+      ? `IT - ${trimmedOif}`
+      : trimmedOif,
     punchInSource: 'whatsapp',
     punchInRawPhone: String(phone),
   };
+  if (existing?.oifEntryMode === 'it' || isItOif(existing?.oifNumber) || isItOif(trimmedOif)) {
+    update.oifEntryMode = 'it';
+  }
   if (imageUrl) update.punchInImageUrl = String(imageUrl);
   if (isItOif(trimmedOif)) {
     update.mockPrepHours = IT_MOCK_PREP_HOURS;
