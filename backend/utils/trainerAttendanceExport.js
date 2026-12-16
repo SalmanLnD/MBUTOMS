@@ -162,6 +162,15 @@ export const buildTrainerAttendanceExportPayload = async () => {
     .select('name employeeId status directoryReactivatedAt scheduleTrainerCodes employmentStatus resignationDate roleTransferEffectiveDate joiningDate createdAsBulkReplacement replacementAttendanceFrom replacementAttendanceTo')
     .sort({ name: 1 })
     .lean();
+  const decemberExitRoster = decemberExitTrainers.filter((trainer) => {
+    if (String(trainer.employeeId) === '135130') return false;
+    const resignationDate = toAttendanceDateKey(trainer.resignationDate);
+    const transferEffectiveDate = toAttendanceDateKey(trainer.roleTransferEffectiveDate);
+    const lastWorkingDate = resignationDate || (transferEffectiveDate
+      ? toAttendanceDateKey(new Date(new Date(`${transferEffectiveDate}T00:00:00.000Z`).getTime() - 86400000))
+      : '');
+    return ![`${decemberYear}-12-13`, `${decemberYear}-12-14`].includes(lastWorkingDate);
+  });
   const replacementWindows = await loadBulkReplacementAttendanceWindows();
   // Keep bulk-replacement-only trainers for months that intersect their window;
   // for other months they are still present in the continuous sheet, with
@@ -398,7 +407,7 @@ export const buildTrainerAttendanceExportPayload = async () => {
 
   return {
     syncVersion: 3,
-    decemberExits: buildDecemberExitRows(decemberExitTrainers, exportRowsById, dateKeys, toAttendanceDateKey(rangeEnd)),
+    decemberExits: buildDecemberExitRows(decemberExitRoster, exportRowsById, dateKeys, toAttendanceDateKey(rangeEnd)),
     inactiveEmployeeIds: (await Trainer.find({ status: { $ne: 'active' } }).select('employeeId').lean()).map(trainer => String(trainer.employeeId)),
     authoritativeDates,
     sheetName: 'Trainer Attendance from July 13',
