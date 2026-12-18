@@ -39,8 +39,8 @@ const TrainerAttendanceRow = memo(({
             : TRAINER_ATTENDANCE_TYPES.OIF,
       };
       const isOfficialHoliday = Boolean(date.isHoliday || cell.isOfficialHoliday);
-      const canEditCell = canEditTrainer(row.trainer._id) && (
-        !date.isFuture || (cell.isOnLeave && canEditFutureLeave)
+      const canEditCell = canEditTrainer(row.trainer._id) && !cell.isAutoExit && !cell.isBeforeJoin && (
+        !date.isFuture || cell.canEditThroughLastWorkingDay || (cell.isOnLeave && canEditFutureLeave)
       );
       const sundayNonWorking = Boolean(
         date.isSunday

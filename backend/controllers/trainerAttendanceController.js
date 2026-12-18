@@ -31,8 +31,8 @@ import {
   resolveDefaultNoClassOif,
   resolveMockPrepHoursForOif,
 } from '../utils/attendanceOifRules.js';
-import { mergeRosterFilter } from '../utils/rosterFilter.js';
-import { buildActiveAttendanceFilter, shouldAutoMarkTrainerExit, isBeforeTrainerJoiningDate } from '../utils/trainerEmployment.js';
+import { getHiddenRosterTrainerIds } from '../utils/rosterFilter.js';
+import { buildActiveAttendanceFilter, isAfterTrainerLastWorkingDay, isThroughTrainerLastWorkingDay, isBeforeTrainerJoiningDate } from '../utils/trainerEmployment.js';
 import { getLeaveOverlapFilter, isDateWithinLeave } from '../utils/leaveDateRange.js';
 import {
   getCancellationMapForRange,
@@ -60,7 +60,7 @@ import {
   TRAINER_ATTENDANCE_TYPES,
 } from '../utils/trainerAttendanceTypes.js';
 import { isValidFoodAllowance } from '../utils/foodAllowanceTypes.js';
-import { isTrainerLikeRole } from '../utils/roles.js';
+import { isTrainerLikeRole, ROLES } from '../utils/roles.js';
 import OfficialHoliday from '../models/OfficialHoliday.js';
 import {
   loadOfficialHolidayMap,
@@ -162,7 +162,20 @@ export const buildTrainerAttendanceGridPayload = async ({
     trainerFilter._id = user.trainer || { $in: [] };
   }
 
-  const finalTrainerFilter = await buildActiveAttendanceFilter(trainerFilter);
+  const activeTrainerFilter = await buildActiveAttendanceFilter(trainerFilter);
+  let finalTrainerFilter = activeTrainerFilter;
+  if (user?.role === ROLES.ADMIN) {
+    const hidden = await getHiddenRosterTrainerIds({ attendance: true });
+    finalTrainerFilter = { $or: [
+      activeTrainerFilter,
+      {
+        employmentStatus: { $in: ['resigned', 'relocated'] },
+        resignationDate: { $gte: rangeStart },
+        $or: [{ joiningDate: { $lte: rangeEnd } }, { joiningDate: null }],
+        ...(hidden.length ? { _id: { $nin: hidden } } : {}),
+      },
+    ] };
+  }
 
   const trainersRaw = await Trainer.find(finalTrainerFilter)
     .select('name employeeId status directoryReactivatedAt scheduleTrainerCodes employmentStatus resignationDate includeInAttendanceUntilMonth joiningDate createdAsBulkReplacement replacementAttendanceFrom replacementAttendanceTo')
@@ -280,7 +293,7 @@ export const buildTrainerAttendanceGridPayload = async ({
         });
         return;
       }
-      if (shouldAutoMarkTrainerExit(trainer, date)) {
+      if (isAfterTrainerLastWorkingDay(trainer, date)) {
         days[dateKey] = {
           id: log?._id || null,
           attendanceType: TRAINER_ATTENDANCE_TYPES.EXIT,
@@ -456,6 +469,15 @@ export const buildTrainerAttendanceGridPayload = async ({
       };
     });
 
+    if (user?.role === ROLES.ADMIN) {
+      dates.forEach((date) => {
+        const cell = days[toAttendanceDateKey(date)];
+        if (cell && !cell.isAutoExit && !cell.isBeforeJoin && isThroughTrainerLastWorkingDay(trainer, date)) {
+          cell.canEditThroughLastWorkingDay = true;
+        }
+      });
+    }
+
     return {
       trainer: {
         _id: trainer._id,
@@ -559,6 +581,10 @@ export const upsertTrainerDailyAttendance = async (req, res) => {
     });
   }
 
+  if (isAfterTrainerLastWorkingDay(trainerRecord, day)) {
+    return res.status(400).json({ message: 'Attendance cannot be recorded after the last working day.' });
+  }
+
   if (day < TRAINER_ATTENDANCE_TRACKING_START) {
     return res.status(400).json({
       message: 'Attendance tracking starts from 1 July 2026.',
@@ -595,7 +621,9 @@ export const upsertTrainerDailyAttendance = async (req, res) => {
       && isFullDayLeave(leave, { dayScheduleIds: getLeaveWeekdayScheduleIds(leave, trainerSchedules) }));
   }
 
-  if (day > today && !canEditFutureLeaveAttendance({
+  const canEditThroughLastWorkingDay = req.user.role === ROLES.ADMIN
+    && isThroughTrainerLastWorkingDay(trainerRecord, day);
+  if (day > today && !canEditThroughLastWorkingDay && !canEditFutureLeaveAttendance({
     role: req.user.role,
     isOnFullDayLeave,
   })) {

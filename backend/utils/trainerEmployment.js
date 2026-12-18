@@ -55,6 +55,17 @@ export const shouldAutoMarkTrainerRelocated = (trainer, date) => {
   return day > lastWorkingDate;
 };
 
+// The recorded last working day remains an attendance day for either exit type.
+export const isAfterTrainerLastWorkingDay = (trainer, date) => {
+  if (!['resigned', 'relocated'].includes(trainer?.employmentStatus) || !trainer?.resignationDate) return false;
+  return normalizeAttendanceDate(date) > normalizeAttendanceDate(trainer.resignationDate);
+};
+
+export const isThroughTrainerLastWorkingDay = (trainer, date) => {
+  if (!['resigned', 'relocated'].includes(trainer?.employmentStatus) || !trainer?.resignationDate) return false;
+  return normalizeAttendanceDate(date) <= normalizeAttendanceDate(trainer.resignationDate);
+};
+
 export const shouldAutoMarkTrainerExit = (trainer, date) => {
   if (!trainer?.resignationDate) return false;
   const resignDate = normalizeAttendanceDate(trainer.resignationDate);

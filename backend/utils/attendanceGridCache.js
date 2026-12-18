@@ -11,7 +11,7 @@ export const buildAttendanceGridCacheKey = (month, semester, user, todayKey = ''
   const trainerIdentity = user?.trainer?._id || user?.trainer || user?._id;
   const scope = isTrainerLikeRole(user?.role)
     ? `trainer:${trainerIdentity ? trainerIdentity.toString() : 'unlinked'}`
-    : 'all';
+    : user?.role === 'admin' ? 'admin' : 'all';
   return academicCacheKey(`${month}|${semester}|${scope}|${todayKey}`);
 };
 

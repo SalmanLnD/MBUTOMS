@@ -343,7 +343,8 @@ const TrainerAttendanceTab = () => {
     if (!currentCell) return;
     const cell = { ...currentCell };
     const isFuture = cell.isFuture || isFutureDateKey(dateKey);
-    if (isFuture && !(cell.isOnLeave && canEditFutureLeave)) return;
+    if (cell.isAutoExit || cell.isBeforeJoin) return;
+    if (isFuture && !cell.canEditThroughLastWorkingDay && !(cell.isOnLeave && canEditFutureLeave)) return;
 
     const saveKey = `${trainerId}|${dateKey}`;
     const fingerprint = attendanceCellFingerprint(cell);
