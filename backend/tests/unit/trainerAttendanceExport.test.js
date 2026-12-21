@@ -91,3 +91,51 @@ test('December blank working-day IT defaults are exported as authoritative so Go
   assert.equal(merged[2][dec09Index], 'IT');
   assert.equal(merged[2][dec09Index + 1], 7);
 });
+
+test('December exits exclude Padarthi Bhargavi (135938) and mark Jahnavi (135890) Exit on and after 25 Dec', async t => {
+  const bhargavi = {
+    _id: 'bhargavi',
+    name: 'Padarthi Bhargavi',
+    employeeId: '135938',
+    status: 'archived',
+    employmentStatus: 'relocated',
+    resignationDate: new Date('2026-12-20T00:00:00.000Z'),
+    roleTransferEffectiveDate: new Date('2026-12-20T00:00:00.000Z'),
+    joiningDate: new Date('2026-07-01T00:00:00.000Z'),
+  };
+  const jahnavi = {
+    _id: 'jahnavi',
+    name: 'Mangalagiri Jahnavi',
+    employeeId: '135890',
+    status: 'archived',
+    employmentStatus: 'relocated',
+    resignationDate: new Date('2026-12-24T00:00:00.000Z'),
+    roleTransferEffectiveDate: new Date('2026-12-25T00:00:00.000Z'),
+    joiningDate: new Date('2026-07-01T00:00:00.000Z'),
+  };
+  t.mock.method(Trainer, 'find', filter => {
+    if (filter?.$or) return query([bhargavi, jahnavi]);
+    return query([]);
+  });
+  t.mock.method(Trainer, 'findOne', () => query(null));
+  t.mock.method(User, 'find', () => query([]));
+  t.mock.method(Subject, 'find', () => query([]));
+  t.mock.method(Schedule, 'find', () => query([]));
+  t.mock.method(ClassCancellation, 'find', () => query([]));
+  t.mock.method(OfficialHoliday, 'find', () => query([]));
+  t.mock.method(TrainerDailyAttendance, 'find', () => query([]));
+  t.mock.method(Leave, 'find', () => query([]));
+  clearSubjectStartDateCache();
+
+  const payload = await buildTrainerAttendanceExportPayload();
+  const exitRows = payload.decemberExits.rows;
+  assert.equal(exitRows.some(r => String(r[1]) === '135938'), false);
+  const jahnaviRow = exitRows.find(r => String(r[1]) === '135890');
+  assert.ok(jahnaviRow);
+  const header = exitRows[0];
+  assert.equal(jahnaviRow[2], '24 Dec 2026');
+  assert.notEqual(jahnaviRow[header.indexOf('24 Dec 2026')], 'Exit');
+  for (const day of ['25', '26', '27', '28', '29', '30', '31']) {
+    assert.equal(jahnaviRow[header.indexOf(`${day} Dec 2026`)], 'Exit');
+  }
+});

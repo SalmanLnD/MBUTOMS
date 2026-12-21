@@ -163,7 +163,7 @@ export const buildTrainerAttendanceExportPayload = async () => {
     .sort({ name: 1 })
     .lean();
   const decemberExitRoster = decemberExitTrainers.filter((trainer) => {
-    if (['135130', '135401'].includes(String(trainer.employeeId))) return false;
+    if (['135130', '135401', '135938'].includes(String(trainer.employeeId))) return false;
     const resignationDate = toAttendanceDateKey(trainer.resignationDate);
     const transferEffectiveDate = toAttendanceDateKey(trainer.roleTransferEffectiveDate);
     const lastWorkingDate = resignationDate || (transferEffectiveDate
