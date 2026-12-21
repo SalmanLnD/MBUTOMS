@@ -95,12 +95,18 @@ const Topbar = ({ title }) => {
   const impersonationOptions = useMemo(
     () => [
       { value: '', label: loadingTargets ? 'Loading trainers...' : 'View as trainer...' },
-      ...targets.map((target) => ({
-        value: target._id,
-        label: (target.role === ROLES.SUBJECT_COORDINATOR || target.role === ROLES.EVALUATOR)
-          ? `${target.name} (${target.employeeId}) · ${formatRole(target.role)}`
-          : `${target.name} (${target.employeeId})`,
-      })),
+      ...targets.map((target) => {
+        const parts = [`${target.name} (${target.employeeId})`];
+        if (target.role === ROLES.SUBJECT_COORDINATOR || target.role === ROLES.EVALUATOR) {
+          parts.push(formatRole(target.role));
+        }
+        if (target.employmentStatus === 'relocated') parts.push('Relocated');
+        else if (target.employmentStatus === 'resigned') parts.push('Resigned');
+        return {
+          value: target._id,
+          label: parts.join(' · '),
+        };
+      }),
     ],
     [loadingTargets, targets]
   );

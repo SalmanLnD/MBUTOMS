@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   buildSelfExitAttendanceClause,
   isBeforeTrainerJoiningDate,
+  isImpersonationTargetVisible,
+  isWithinLastWorkingMonth,
   shouldAutoMarkTrainerRelocated,
   shouldAutoMarkTrainerExit,
   isTrainerVisibleInUi,
@@ -65,4 +67,37 @@ test('buildSelfExitAttendanceClause scopes archived exit/transfer trainers throu
     buildSelfExitAttendanceClause({ trainerId: null, monthKey: '2026-12', rangeStart, rangeEnd }),
     null
   );
+});
+
+test('isWithinLastWorkingMonth and isImpersonationTargetVisible include exited/transferred trainers only through their last working month', () => {
+  const decExit = {
+    showInRoster: false,
+    employmentStatus: 'relocated',
+    resignationDate: new Date('2026-12-20T00:00:00.000Z'),
+    includeInAttendanceUntilMonth: '2026-12',
+    roleTransferEffectiveDate: new Date('2026-12-21T00:00:00.000Z'),
+  };
+  const novExit = {
+    showInRoster: false,
+    employmentStatus: 'relocated',
+    resignationDate: new Date('2026-11-30T00:00:00.000Z'),
+    includeInAttendanceUntilMonth: '2026-11',
+    roleTransferEffectiveDate: new Date('2026-11-30T00:00:00.000Z'),
+  };
+  const hiddenActive = { showInRoster: false, employmentStatus: 'active' };
+  const visibleActive = { showInRoster: true, employmentStatus: 'active' };
+  const dec = new Date('2026-12-21T00:00:00.000Z');
+  const jan = new Date('2027-01-01T00:00:00.000Z');
+
+  assert.equal(isWithinLastWorkingMonth(decExit, dec), true);
+  assert.equal(isWithinLastWorkingMonth(decExit, jan), false);
+  assert.equal(isWithinLastWorkingMonth(novExit, dec), false);
+  assert.equal(isWithinLastWorkingMonth({ employmentStatus: 'resigned', roleTransferEffectiveDate: new Date('2027-01-01T00:00:00.000Z') }, dec), true);
+  assert.equal(isWithinLastWorkingMonth({ employmentStatus: 'resigned', roleTransferEffectiveDate: new Date('2027-01-01T00:00:00.000Z') }, jan), false);
+  assert.equal(isImpersonationTargetVisible(decExit, dec), true);
+  assert.equal(isImpersonationTargetVisible(decExit, jan), false);
+  assert.equal(isImpersonationTargetVisible(novExit, dec), false);
+  assert.equal(isImpersonationTargetVisible(hiddenActive, dec), false);
+  assert.equal(isImpersonationTargetVisible(visibleActive, dec), true);
+  assert.equal(isImpersonationTargetVisible(null, dec), false);
 });

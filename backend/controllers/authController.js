@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 import { INITIAL_TRAINER_PASSWORD } from '../constants/trainerAuth.js';
 import { isUsableTrainerOtp } from '../utils/trainerOtp.js';
+import { isImpersonationTargetVisible } from '../utils/trainerEmployment.js';
 import { setSessionCookie, clearSessionCookie } from '../utils/sessionCookie.js';
 import { canImpersonate, IMPERSONATION_TARGET_ROLES, ROLES } from '../utils/roles.js';
 import { APP_VERSION, SESSION_APP_VERSION } from '../utils/sessionVersion.js';
@@ -154,13 +155,16 @@ export const getImpersonationTargets = async (req, res) => {
     isActive: true,
     trainer: { $exists: true, $ne: null },
   })
-    .populate('trainer', 'name employeeId showInRoster')
+    .populate(
+      'trainer',
+      'name employeeId showInRoster employmentStatus resignationDate includeInAttendanceUntilMonth roleTransferEffectiveDate'
+    )
     .select('name email trainer role')
     .sort({ name: 1 })
     .lean();
 
   const targets = trainers
-    .filter((entry) => entry.trainer && entry.trainer.showInRoster !== false)
+    .filter((entry) => isImpersonationTargetVisible(entry.trainer))
     .map((entry) => ({
       _id: entry._id,
       name: entry.name,
@@ -168,6 +172,7 @@ export const getImpersonationTargets = async (req, res) => {
       role: entry.role,
       trainerId: entry.trainer._id,
       employeeId: entry.trainer.employeeId,
+      employmentStatus: entry.trainer.employmentStatus || 'active',
     }));
 
   res.json({ targets });

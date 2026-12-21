@@ -16,6 +16,35 @@ export const isTrainerVisibleInUi = (trainer, referenceDate = new Date()) => {
   return trainer.includeInAttendanceUntilMonth >= formatEmploymentMonthKey(referenceDate);
 };
 
+/**
+ * Whether an exited or transferred trainer is still within their last working
+ * month (inclusive), matching self-view attendance visibility rules.
+ */
+export const isWithinLastWorkingMonth = (trainer, referenceDate = new Date()) => {
+  if (!['resigned', 'relocated'].includes(trainer?.employmentStatus)) return false;
+  const monthKey = formatEmploymentMonthKey(referenceDate);
+  if (trainer.includeInAttendanceUntilMonth && trainer.includeInAttendanceUntilMonth >= monthKey) {
+    return true;
+  }
+  if (trainer.resignationDate && formatEmploymentMonthKey(trainer.resignationDate) >= monthKey) {
+    return true;
+  }
+  if (trainer.roleTransferEffectiveDate) {
+    const effectiveDay = normalizeAttendanceDate(trainer.roleTransferEffectiveDate);
+    const lastWorkingDay = new Date(effectiveDay.getTime() - 86_400_000);
+    if (formatEmploymentMonthKey(lastWorkingDay) >= monthKey) {
+      return true;
+    }
+  }
+  return false;
+};
+
+export const isImpersonationTargetVisible = (trainer, referenceDate = new Date()) => {
+  if (!trainer) return false;
+  if (trainer.showInRoster !== false) return true;
+  return isWithinLastWorkingMonth(trainer, referenceDate);
+};
+
 export const buildUiTrainerEmploymentFilter = (referenceDate = new Date()) => {
   const currentMonth = formatEmploymentMonthKey(referenceDate);
   return excludeArchivedExternalTrainers({
