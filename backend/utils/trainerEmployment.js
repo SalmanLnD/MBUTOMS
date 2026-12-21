@@ -43,6 +43,36 @@ export const buildActiveAttendanceFilter = async (baseFilter = {}) => {
   ] }] };
 };
 
+/**
+ * Allows an exited or transferred trainer-like user to view their own
+ * read-only attendance through their last working month.
+ */
+export const buildSelfExitAttendanceClause = ({
+  trainerId,
+  monthKey,
+  rangeStart,
+  rangeEnd,
+  hiddenIds = [],
+} = {}) => {
+  const resolvedId = trainerId?._id || trainerId;
+  if (!resolvedId || !monthKey || !rangeStart || !rangeEnd) return null;
+  if (hiddenIds.some((id) => id?.toString() === resolvedId.toString())) return null;
+  return {
+    _id: resolvedId,
+    employmentStatus: { $in: ['resigned', 'relocated'] },
+    $and: [
+      { $or: [{ joiningDate: { $lte: rangeEnd } }, { joiningDate: null }] },
+      {
+        $or: [
+          { includeInAttendanceUntilMonth: { $gte: monthKey } },
+          { resignationDate: { $gte: rangeStart } },
+          { roleTransferEffectiveDate: { $gt: rangeStart } },
+        ],
+      },
+    ],
+  };
+};
+
 /** Only active rows are refreshed; the sheet sync freezes inactive rows in Exit. */
 export const mergeAttendanceExportTrainerFilter = async (baseFilter = {}) => {
   return buildActiveAttendanceFilter(baseFilter);

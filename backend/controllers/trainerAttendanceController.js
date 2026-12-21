@@ -32,7 +32,7 @@ import {
   resolveMockPrepHoursForOif,
 } from '../utils/attendanceOifRules.js';
 import { getHiddenRosterTrainerIds } from '../utils/rosterFilter.js';
-import { buildActiveAttendanceFilter, isAfterTrainerLastWorkingDay, isThroughTrainerLastWorkingDay, isBeforeTrainerJoiningDate } from '../utils/trainerEmployment.js';
+import { buildActiveAttendanceFilter, buildSelfExitAttendanceClause, isAfterTrainerLastWorkingDay, isThroughTrainerLastWorkingDay, isBeforeTrainerJoiningDate } from '../utils/trainerEmployment.js';
 import { getLeaveOverlapFilter, isDateWithinLeave } from '../utils/leaveDateRange.js';
 import {
   getCancellationMapForRange,
@@ -175,6 +175,18 @@ export const buildTrainerAttendanceGridPayload = async ({
         ...(hidden.length ? { _id: { $nin: hidden } } : {}),
       },
     ] };
+  } else if (isTrainerLikeRole(user?.role) && user?.trainer) {
+    const hidden = await getHiddenRosterTrainerIds({ attendance: true });
+    const selfExitClause = buildSelfExitAttendanceClause({
+      trainerId: user.trainer,
+      monthKey,
+      rangeStart,
+      rangeEnd,
+      hiddenIds: hidden,
+    });
+    if (selfExitClause) {
+      finalTrainerFilter = { $or: [activeTrainerFilter, selfExitClause] };
+    }
   }
 
   const trainersRaw = await Trainer.find(finalTrainerFilter)
