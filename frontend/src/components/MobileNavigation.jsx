@@ -16,13 +16,10 @@ const ACTION_COUNT_BY_PATH = {
 import { formatRole } from '../utils/helpers.js';
 import Modal from './Modal.jsx';
 import '../styles/mobile-nav.css';
-import { useAiAssistant } from '../context/AiAssistantContext.jsx';
-import SalluAvatar from './SalluAvatar.jsx';
 
 const MobileNavigation = () => {
   const { user, hasRole } = useAuth();
   const { counts } = useActionCounts();
-  const assistant = useAiAssistant();
   const location = useLocation();
   const isMobile = useMediaQuery('(max-width: 767.98px)');
   const [open, setOpen] = useState(false);
@@ -58,10 +55,6 @@ const MobileNavigation = () => {
         <div className="toms-modal-body mobile-pages-body">
           <div className="mobile-pages-user"><strong>{user.name}</strong><span>{formatRole(user.isDemo && !user.impersonating ? 'demo' : user.role)}</span></div>
           <nav className="mobile-pages-list" aria-label="All app pages">
-            {assistant?.enabled && <button type="button" className="mobile-pages-link" aria-label="Open Sallu"
-              onClick={(event) => { setOpen(false); assistant.openAssistant(event); }}>
-              <SalluAvatar size={24} /><span className="mobile-pages-label">Sallu</span><span className="mobile-pages-chevron" aria-hidden="true">›</span>
-            </button>}
             {visibleItems.map(({ path, label, Icon }) => {
               const pending = counts[ACTION_COUNT_BY_PATH[path]] || 0;
               return (

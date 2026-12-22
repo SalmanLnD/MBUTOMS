@@ -1,7 +1,0 @@
-.sallu-avatar { display: inline-block; position: relative; overflow: hidden; flex-shrink: 0; border-radius: 50%; background: var(--teal-soft,#e4f0f0); }
-.sallu-avatar__portrait { position: absolute; inset: 0; background: url('/images/sallu/portrait.png') center / cover no-repeat; transform-origin: 50% 25%; }
-.sallu-avatar--thinking .sallu-avatar__portrait { animation: sallu-portrait-think 1.8s ease-in-out infinite; }
-.sallu-avatar--speaking .sallu-avatar__portrait { animation: sallu-portrait-talk .25s ease-in-out 4; }
-@keyframes sallu-portrait-think { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-@keyframes sallu-portrait-talk { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) { .sallu-avatar__portrait { animation: none !important; } }

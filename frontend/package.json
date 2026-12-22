@@ -16,8 +16,7 @@
     "test:attendance-actions": "node scripts/check-attendance-actions.mjs",
     "test:afh-discrepancies": "node scripts/check-afh-discrepancies.mjs",
     "test:performance": "node scripts/check-performance.mjs",
-    "test:modal-stack": "node scripts/check-modal-stack.mjs",
-    "test:pet": "node scripts/check-sallu-pet.mjs"
+    "test:modal-stack": "node scripts/check-modal-stack.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.15",

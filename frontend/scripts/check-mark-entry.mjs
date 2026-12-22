@@ -11,7 +11,6 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     await context.addInitScript(u => {
       localStorage.setItem('toms_token', 'test'); localStorage.setItem('toms_user', JSON.stringify(u));
-      localStorage.setItem(`toms_sallu_notice:${u._id}:2.2.1`, 'seen');
     }, trainer);
     const students = [
       { _id: 'student-1', name: 'Student One', rollNumber: '001', report: { attendance: 'P', marksObtained: 8, maxMarks: 20 } },
@@ -35,7 +34,6 @@ try {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', err => errors.push(err.message));
     await page.goto(base + '/classes-students');
-    if (width >= 768) await page.getByRole('button', { name: 'Toggle Sallu pet', exact: true }).click();
     await page.getByRole('button', { name: 'Monthly Test Reports', exact: true }).click();
     await page.getByRole('button', { name: 'Mark Entry', exact: true }).click();
     await page.getByRole('button', { name: 'Mark entry filters', exact: true }).click();

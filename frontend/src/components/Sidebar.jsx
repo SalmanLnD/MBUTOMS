@@ -13,13 +13,10 @@ const ACTION_COUNT_BY_PATH = {
   '/replacements': 'replacements',
 };
 import '../styles/sidebar.css';
-import { useAiAssistant } from '../context/AiAssistantContext.jsx';
-import SalluAvatar from './SalluAvatar.jsx';
 
 const Sidebar = ({ collapsed = false, labelsVisible = true, onToggle }) => {
   const { user, hasRole } = useAuth();
   const { counts } = useActionCounts();
-  const assistant = useAiAssistant();
 
   const visibleItems = navItems.filter((item) =>
     (item.exact ? item.roles.includes(user?.role) : item.roles.some((role) => hasRole(role)))
@@ -43,10 +40,6 @@ const Sidebar = ({ collapsed = false, labelsVisible = true, onToggle }) => {
       </div>
 
       <nav className="sidebar-nav" aria-label="Main navigation">
-        {assistant?.enabled && <button type="button" className={`sidebar-link sidebar-assistant${assistant.petVisible ? ' active' : ''}`}
-          onClick={assistant.togglePet} aria-label="Toggle Sallu pet" aria-pressed={assistant.petVisible}>
-          <span className="nav-icon" aria-hidden="true"><SalluAvatar size={24} /></span><span className="sidebar-link-label">Sallu</span>
-        </button>}
         {visibleItems.map(({ path, label, Icon }) => {
           const pending = counts[ACTION_COUNT_BY_PATH[path]] || 0;
           const accessibleName = pending > 0 ? `${label}, ${pending} pending` : label;

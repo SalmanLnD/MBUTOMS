@@ -1,10 +1,10 @@
 # Demo workspace
 
-The `demo` account has the same operational reads and Sallu tools as an admin. Its identity remains `demo` in MongoDB; effective admin privileges are granted only after authenticated server checks. Normal admins, managers and trainers retain their existing behavior.
+The `demo` account has the same operational reads as an admin. Its identity remains `demo` in MongoDB; effective admin privileges are granted only after authenticated server checks. Normal admins, managers and trainers retain their existing behavior.
 
-Demo edits use a local Axios adapter before any upload/network dispatch. Saved patches persist in that browser's local storage under the owning demo account, including across reloads and trainer preview. The live server response is used as a baseline; local CRUD, attendance cells, mark entries, tracker entries, observations, PLP overrides and sheet links are overlaid on it. Reset demo changes clears these patches. Other devices, accounts and real users never receive them. Derived server reports and Sallu continue to read live data, not the demo's local edits.
+Demo edits use a local Axios adapter before any upload/network dispatch. Saved patches persist in that browser's local storage under the owning demo account, including across reloads and trainer preview. The live server response is used as a baseline; local CRUD, attendance cells, mark entries, tracker entries, observations, PLP overrides and sheet links are overlaid on it. Reset demo changes clears these patches. Other devices, accounts and real users never receive them. Derived server reports continue to read live data, not the demo's local edits.
 
-The API rejects demo POST/PUT/PATCH/DELETE business requests independently of frontend controls. Authentication/session transitions and the read-only AI chat are the only allowed POST actions. Demo trainer preview tokens carry the owning demo ID and session version, so they cannot become real trainer write sessions. Revoking/deactivating the owner invalidates previews. A global signed-token guard also covers public/key-authenticated mutation routes and the bridge's GET job-claim endpoint. Demo sheet setup uses an inert `DEMO_LOCAL_ONLY` key, and demo reads do not seed comp-offs or backfill feedback forms or tracker approvals. Sallu's normal quota accounting still applies; application records are never edited by AI.
+The API rejects demo POST/PUT/PATCH/DELETE business requests independently of frontend controls. Authentication/session transitions are the only allowed POST actions. Demo trainer preview tokens carry the owning demo ID and session version, so they cannot become real trainer write sessions. Revoking/deactivating the owner invalidates previews. A global signed-token guard also covers public/key-authenticated mutation routes and the bridge's GET job-claim endpoint. Demo sheet setup uses an inert `DEMO_LOCAL_ONLY` key, and demo reads do not seed comp-offs or backfill feedback forms or tracker approvals.
 
 The trainer details view masks the trailing half of every displayed field for demo users, preserving the first half. `adjfaculty-cdc086` appears as `adjfacultxxxxxxxx`. Real admins see the original fields. CAMU credentials are additionally masked in all demo API responses, including nested trainer references, so directory data cannot reveal them through edit forms or browser network inspection. IDs and underlying dates/numbers remain usable for local controls. This is a demonstration account with broad live viewing access, not an anonymized copy of all app data.
 
@@ -16,5 +16,5 @@ From `backend`, run `node scripts/create-demo-user.mjs`. It creates only the dem
 
 ## Checks
 
-Backend: `node --test tests/unit/demoAccess.test.js tests/unit/patchSessions.test.js tests/unit/aiRoutes.test.js`.
+Backend: `node --test tests/unit/demoAccess.test.js tests/unit/patchSessions.test.js`.
 Frontend: `npm test`, `npm run build`, and `node scripts/check-demo-workspace.mjs` with the normal local Playwright/Chrome environment.

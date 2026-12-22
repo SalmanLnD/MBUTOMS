@@ -21,7 +21,7 @@ export const isDemoRequestAllowed = (req) => {
   // Bridge GET /claim assigns a job, so it is not a read-only operation.
   if (path?.startsWith('/api/webhooks/')) return false;
   return ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
-    || (req.method === 'POST' && (SESSION_ACTIONS.has(path) || path === '/api/ai/chat'));
+    || (req.method === 'POST' && (SESSION_ACTIONS.has(path)));
 };
 export const rejectDemoWrite = (res) => res.status(403).json({
   code: 'DEMO_READ_ONLY', message: 'Demo changes stay in your browser. This account cannot change server data.',

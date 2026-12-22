@@ -1,7 +1,7 @@
 // Demo mutations use this adapter instead of Axios' network adapter. Only local
 // changes are persisted; live responses are held in memory, separated by account.
 export const isDemoUser = (user) => Boolean(user?.isDemo || user?.role === 'demo' || user?.accountRole === 'demo');
-export const demoNetworkActions = new Set(['/auth/login', '/auth/logout', '/auth/impersonate', '/auth/stop-impersonation', '/ai/chat']);
+export const demoNetworkActions = new Set(['/auth/login', '/auth/logout', '/auth/impersonate', '/auth/stop-impersonation']);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const idOf = (value) => String(value?._id || value?.id || value?.specialGroupId || value || '');
 const empty = () => ({ records: {}, created: {}, deleted: [], attendance: {}, tracker: {}, marks: {}, observations: {}, plp: {}, replacements: {}, sheets: {}, responses: {} });

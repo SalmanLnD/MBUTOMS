@@ -19,7 +19,6 @@ try {
     let data=path==='/auth/me'?demo:fixture(path,url.searchParams);
     if(path==='/auth/impersonation-targets') data={targets:[{_id:'preview',name:'Trainer Preview',trainerId:'trainer-0',employeeId:'123',role:'trainer'}]};
     if(path==='/trainers/trainer-0') data={...data,camuErpId:'adjfacultxxxxxxxx',camuPassword:'demoxxxx',_demoMaskedCredentials:true};
-    if(path==='/ai/chat') data={text:'All permitted trainers are available to this admin-level demo.'};
     await route.fulfill({json:data});
   });
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -45,11 +44,10 @@ try {
     await api.put('/student-test-reports/bulk',{month:'2026-10',subject:'subject-test',entries:[{studentId:'u1',marksObtained:45,maxMarks:50,attendance:'P'}]});
     await api.patch('/notifications/read-all');
     const result=(await api.get('/subjects')).data;
-    await api.post('/ai/chat',{message:'Who is available today?'});
     return {name:result.subjects[0].name,venues:(await api.get('/venues')).data.venues.map(v=>v.name)};
   });
   assert.equal(local.name,'Demo local subject'); assert.ok(local.venues.includes('Demo venue'));
-  assert.deepEqual(writes,['/ai/chat']);
+  assert.deepEqual(writes,[]);
   // Refresh must keep the local changes, while the directory details mask each value.
   await page.goto(base+'/subjects');
   await page.getByText('Demo local subject',{exact:true}).waitFor();
@@ -69,12 +67,12 @@ try {
   await page.goto(base+'/subjects');
   assert.equal(await page.getByText('Demo local subject',{exact:true}).count(),0);
   await page.getByText('Industrial Data Structures and Algorithms',{exact:true}).waitFor();
-  assert.deepEqual(writes,['/ai/chat']);assert.deepEqual(errors,[]);
+  assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
   // Switching to a real admin bypasses the local adapter and shows unmasked values.
   const real={...user,role:'admin',appVersion:'2.2.1'};
   await context.route('**/api/auth/me',route=>route.fulfill({json:real}));
   await context.route('**/api/trainers/trainer-0',route=>route.fulfill({json:{...fixture('/trainers/trainer-0'),camuErpId:'adjfaculty-cdc086'}}));
-  await page.evaluate(u=>{localStorage.setItem('toms_user',JSON.stringify(u));localStorage.setItem(`toms_sallu_notice:${u._id}:2.2.1`,'seen')},real);
+  await page.evaluate(u=>{localStorage.setItem('toms_user',JSON.stringify(u))},real);
   await page.goto(base+'/trainers/trainer-0');
   await page.getByText('M Sai Priya',{exact:true}).waitFor(); await page.getByText('adjfaculty-cdc086',{exact:true}).waitFor();
   assert.equal(await page.getByText('Demo workspace',{exact:true}).count(),0);

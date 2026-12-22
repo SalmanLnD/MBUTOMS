@@ -20,7 +20,7 @@ try {
         submissions++; assert.ok(route.request().postDataBuffer().includes(Buffer.from('image/jpeg')));
         return route.fulfill({json: {message: 'Punch-in recorded.', folder: 'toms punch ins/2026-10-07'}});
       }
-      return route.fulfill({json: path === '/ai/usage' ? {configured: false} : fixture(path, url.searchParams)});
+      return route.fulfill({json: fixture(path, url.searchParams)});
     });
     const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.goto('http://127.0.0.1:5173/punch-in');

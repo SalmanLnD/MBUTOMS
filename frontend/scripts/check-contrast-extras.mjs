@@ -10,7 +10,7 @@ const results=[],failures=[];const output='.tmp/contrast';await mkdir(output,{re
 for(const theme of (process.env.CONTRAST_THEMES||'dark,light').split(','))for(const width of (process.env.CONTRAST_WIDTHS||'390,1366').split(',').map(Number)){
  const context=await browser.newContext({viewport:{width,height:950},reducedMotion:'reduce'});
  await context.addInitScript(({user,theme})=>{localStorage.setItem('toms_token','audit');localStorage.setItem('toms_user',JSON.stringify(user));localStorage.setItem('toms_theme',theme);},{user,theme});
- await context.route('**/api/**',async route=>{const u=new URL(route.request().url()),p=u.pathname.replace(/^\/api/,'');await route.fulfill({json:p==='/announcements/current'?{announcement:FEEDBACK_ANNOUNCEMENT,dismissed:true,preview:true}:p==='/ai/usage'?{configured:true,remaining:10,questionsPerDay:20,questionsPerMinute:3,resetAt:'2026-10-09T00:00:00Z'}:fixture(p,u.searchParams)});});
+ await context.route('**/api/**',async route=>{const u=new URL(route.request().url()),p=u.pathname.replace(/^\/api/,'');await route.fulfill({json:p==='/announcements/current'?{announcement:FEEDBACK_ANNOUNCEMENT,dismissed:true,preview:true}:fixture(p,u.searchParams)});});
  const page=await context.newPage();page.setDefaultTimeout(5000);const base='http://127.0.0.1:5173';
  async function inspect(name){await page.waitForTimeout(250);results.push({theme,width,name,issues:await page.evaluate(audit)});await page.screenshot({path:`${output}/extra-${theme}-${width}-${name.replaceAll(/[^a-z0-9]/gi,'_')}.png`});}
  async function visit(path){await page.goto(base+path);await page.waitForTimeout(450);}
@@ -25,7 +25,6 @@ for(const theme of (process.env.CONTRAST_THEMES||'dark,light').split(','))for(co
  for(const [name,action] of [
  ['device-settings',async()=>page.getByRole('button',{name:'Install TOMS and notifications',exact:true}).click()],
  ['notifications',async()=>page.getByRole('button',{name:/^Notifications/}).first().click()],
- ...(width===1366?[['sallu-chat',async()=>page.getByRole('button',{name:/Chat with Sallu|Talk to Sallu|Open Sallu/}).first().click()]]:[]),
  ]){try{await visit('/dashboard');await action();await page.getByRole('dialog').last().waitFor();await inspect(name);}catch(e){failures.push({theme,width,name,error:e.message});}}
  if(width===390){await visit('/dashboard');await page.getByRole('button',{name:'Open all pages'}).click();await page.getByRole('dialog').waitFor();await inspect('mobile-all-pages');}
  await visit(`/dashboard?announcement=${FEEDBACK_ANNOUNCEMENT.id}`);await page.getByRole('dialog').last().waitFor();await inspect('feedback-announcement');

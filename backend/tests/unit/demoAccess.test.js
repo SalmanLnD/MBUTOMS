@@ -13,7 +13,6 @@ import { listCompOffs, getCompOffSummary } from '../../controllers/compOffContro
 import { getCurrentMonthForm, getPublicFeedbackForm } from '../../controllers/feedbackController.js';
 import { protect, authorizeExact } from '../../middleware/auth.js';
 import { guardDemoToken, maskDemoCredentials } from '../../utils/demoAccess.js';
-import { getAiToolDeclarations, resolveAiTrainer } from '../../ai/aiTools.js';
 import { getAppsScriptSetup } from '../../services/appsScriptSheetsService.js';
 import { getAttendanceAppsScriptSetup } from '../../services/attendanceSheetsService.js';
 import { getTopicTrackerAppsScriptSetup } from '../../services/topicTrackerSheetsService.js';
@@ -21,7 +20,7 @@ import { getFeedbackAppsScriptSetup } from '../../services/feedbackSheetsService
 import { getTestReportAppsScriptSetup } from '../../services/studentTestReportSheetsService.js';
 import { getPlpAppsScriptSetup } from '../../services/plpSheetsService.js';
 
-test('demo has admin reads and AI tools, but all business write verbs are blocked before controllers', async t => {
+test('demo has admin reads, but all business write verbs are blocked before controllers', async t => {
   const secret = process.env.JWT_SECRET; process.env.JWT_SECRET = 'demo-test-secret';
   t.after(() => { secret === undefined ? delete process.env.JWT_SECRET : process.env.JWT_SECRET = secret; });
   const account = { _id: 'demo-owner', role: 'demo', isActive: true, sessionVersion: 1 };
@@ -30,12 +29,9 @@ test('demo has admin reads and AI tools, but all business write verbs are blocke
   const app = express(); app.use(guardDemoToken);
   app.get('/api/read', protect, authorizeExact('admin'), async (req, res) => {
     assert.equal(req.isDemo, true); assert.equal(req.user.role, 'admin'); assert.equal(account.role, 'demo');
-    assert.deepEqual(getAiToolDeclarations(req), getAiToolDeclarations({ user: { role: 'admin' } }));
-    const trainer = await resolveAiTrainer(req, { trainerName: 'Test' }, { findTrainers: async () => [{ _id: 'other', name: 'Test' }] });
-    assert.equal(trainer.name, 'Test'); res.json({ role: req.user.role });
+    res.json({ role: req.user.role });
   });
   for (const method of ['post','put','patch','delete']) app[method]('/api/write', protect, (req,res) => { writes++; res.json({}); });
-  app.post('/api/ai/chat', protect, (req,res) => res.json({ role: req.user.role }));
   app.post('/api/public-write', (req,res) => { writes++; res.json({}); });
   app.get('/api/webhooks/whatsapp-sync/claim', (req,res) => { writes++; res.json({}); });
   const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
@@ -50,7 +46,6 @@ test('demo has admin reads and AI tools, but all business write verbs are blocke
   }
   assert.equal((await fetch(url+'/api/public-write', { headers, method: 'POST' })).status, 403);
   assert.equal((await fetch(url+'/api/webhooks/whatsapp-sync/claim', { headers })).status, 403);
-  assert.equal((await fetch(url+'/api/ai/chat', { headers, method: 'POST' })).status, 200);
   // A forged client role or omitted demo claim cannot grant a demo account writes.
   const oldToken = jwt.sign({ id: account._id, sv: 1, av: SESSION_APP_VERSION, role: 'admin' }, process.env.JWT_SECRET);
   assert.equal((await fetch(url+'/api/write', { headers: { Authorization: `Bearer ${oldToken}` }, method: 'PUT' })).status, 403);

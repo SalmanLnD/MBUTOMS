@@ -6,7 +6,7 @@ export const FEEDBACK_ANNOUNCEMENT = {
     { request: 'Keep individual feedback private', response: 'Done! Individual trainer feedback has been removed from the dashboard. ✅' },
     { request: 'Long topics are cut off in Topic Tracker', response: 'Hover over a topic to see the full text scroll from right to left.' },
     { request: 'Some parts of the earlier design looked better', response: 'We’ve restored those touches and added a few more. Night owls, I think you’ll love the new dark mode! 🌌' },
-    { request: 'TOMS keeps asking me to log in again', response: 'Some major updates may require you to sign in again, but minor updates won’t force a logout. The next major update will take a little time: I’m planning to let Sallu help you fill in Topic Tracker and handle other tasks through chat. Stay tuned!' },
+    { request: 'TOMS keeps asking me to log in again', response: 'Some major updates may require you to sign in again, but minor updates won’t force a logout.' },
     { request: 'Add a Clear All button to the marks screen', response: 'Done! You can now clear the mark entries and make the changes you need. ✅' },
     { request: 'Show earned leave balances in TOMS', response: 'I don’t have access to earned leave details yet. Let me check with the HR team.' },
     { request: 'Show which topics have already been covered', response: 'Completed topics now have a different colour and a “Completed” tag in Topic Tracker. You can still select them again whenever needed.' },

@@ -24,7 +24,6 @@ import ticketRoutes from './routes/ticketRoutes.js';
 import topicTrackerRoutes from './routes/topicTrackerRoutes.js';
 import studentTestReportRoutes from './routes/studentTestReportRoutes.js';
 import compOffRoutes from './routes/compOffRoutes.js';
-import aiRoutes from './routes/aiRoutes.js';
 import photoPunchRoutes from './routes/photoPunchRoutes.js';
 import afhAttendanceRoutes from './routes/afhAttendanceRoutes.js';
 import { APP_VERSION } from './utils/sessionVersion.js';
@@ -96,7 +95,6 @@ app.use('/api/tickets', ticketRoutes);
 app.use('/api/topic-tracker', topicTrackerRoutes);
 app.use('/api/student-test-reports', studentTestReportRoutes);
 app.use('/api/comp-offs', compOffRoutes);
-app.use('/api/ai', aiRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

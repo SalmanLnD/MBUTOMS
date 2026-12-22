@@ -44,5 +44,5 @@ test('local integrations do not produce server credentials, and unknown actions 
   assert.throws(()=>ws.mutate('demo','/unknown-write','post',{}),/No data was sent/);
   assert.ok(isDemoUser({role:'demo'})); assert.ok(isDemoUser({role:'admin',isDemo:true}));
   assert.equal(isDemoUser({role:'admin'}),false);
-  assert.ok(demoNetworkActions.has('/ai/chat')); assert.equal(demoNetworkActions.has('/subjects'),false);
+  assert.equal(demoNetworkActions.has('/subjects'),false);
 });

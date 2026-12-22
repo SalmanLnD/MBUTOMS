@@ -19,7 +19,6 @@ try {
       ...(mode.includes('ios') ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1' } : {}) });
     await context.addInitScript(({ u, mode, publicKey }) => {
       localStorage.setItem('toms_token', 'test'); localStorage.setItem('toms_user', JSON.stringify({ ...u, appVersion: '2.2.1' }));
-      localStorage.setItem(`toms_sallu_notice:${u._id}:2.2.1`, 'seen');
       if (mode === 'desktop') localStorage.setItem('toms_theme', 'dark');
       if (mode === 'ios-installed' || mode === 'setup-complete') Object.defineProperty(navigator, 'standalone', { value: true });
       if (mode === 'setup-unsupported') delete window.PushManager;

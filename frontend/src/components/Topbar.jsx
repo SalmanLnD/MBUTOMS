@@ -114,7 +114,7 @@ const Topbar = ({ title }) => {
   return (
     <>
       {user?.isDemo && <div className="demo-workspace-banner" role="status">
-        <span><strong>Demo workspace</strong> · Edits stay in this browser. Sallu reads live data.</span>
+        <span><strong>Demo workspace</strong> · Edits stay in this browser.</span>
         <AsyncButton type="button" className="btn btn-sm btn-outline-primary" onClick={() => {
           demoWorkspace.reset(user.demoAccountId || user._id); window.location.reload();
         }}>Reset demo changes</AsyncButton>

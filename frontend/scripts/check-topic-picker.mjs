@@ -15,7 +15,6 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: width === 390 ? 'reduce' : 'no-preference' });
     await context.addInitScript(({ u, dark }) => {
       localStorage.setItem('toms_token', 'test'); localStorage.setItem('toms_user', JSON.stringify(u));
-      localStorage.setItem(`toms_sallu_notice:${u._id}:2.2.1`, 'seen');
       if (dark) localStorage.setItem('toms_theme', 'dark');
     }, { u: trainer, dark: width === 1366 });
     const rows = [1, 2].map(index => ({ scheduleId: `schedule-${index}`, date: '2026-10-05', trainerName: 'Test Trainer', subjectId: 'subject-test',
@@ -40,7 +39,6 @@ try {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/topic-tracker');
-    if (width >= 768) await page.getByRole('button', { name: 'Toggle Sallu pet', exact: true }).click();
     await page.getByRole('button', { name: 'Open my tracker', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: "Update today's slots", exact: true }).count(), 0);
     await page.locator('#tracker-session-date').fill('2026-10-05');

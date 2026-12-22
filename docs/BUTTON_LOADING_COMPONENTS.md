@@ -37,7 +37,6 @@ checked for hidden writes and did not need a mechanical replacement.
 | --- | --- | --- |
 | ActionIconButton.jsx | 1 | 0 |
 | AddSlotReplacementModal.jsx | 2 | 1 |
-| AiAssistant.jsx | 6 | 1 |
 | AsyncButton.jsx | 0 | 0 |
 | AsyncForm.jsx | 0 | 0 |
 | ClassCancellationModal.jsx | 6 | 1 |
