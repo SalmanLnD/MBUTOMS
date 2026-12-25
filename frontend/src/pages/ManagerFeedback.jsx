@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../services/api.js';
 import './managerFeedback.css';
@@ -11,17 +11,13 @@ const questions = [
 const countWords = text => text.split(/\s+/u).filter(word => /\p{L}/u.test(word)).length;
 
 export default function ManagerFeedback({ preview = false }) {
-  const { user, logout, reloadSession } = useAuth();
+  const { logout, reloadSession } = useAuth();
   const [answers, setAnswers] = useState({ growth: '', improve: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [reveal, setReveal] = useState(false);
   const ready = questions.every(([id]) => countWords(answers[id]) >= 10);
-
-  if (preview && (user?.isDemo || user?.impersonating)) {
-    return <Navigate to="/dashboard" replace />;
-  }
 
   async function submit(event) {
     event.preventDefault();

@@ -31,7 +31,7 @@ export default function FeedbackAdmin() {
         {data.open ? 'Close form' : 'Share with trainers'}
       </button>}
       <button className="btn btn-outline-secondary" disabled={busy} onClick={() => request()}>{busy ? 'Loading…' : 'Refresh'}</button>
-      <Link className="btn btn-outline-secondary" to="/manager-feedback">Preview form</Link>
+      <Link className="btn btn-outline-secondary" to="/manager-feedback">Open form</Link>
       {data && <span role="status">{data.open ? 'Open' : 'Closed'} · {data.responses.length} responses</span>}
     </div>
     {data?.responses.map(({ name, growth, improve }, index) => <article className="mt-3 border-top pt-3 text-break" key={index}>

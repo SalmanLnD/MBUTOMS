@@ -82,7 +82,7 @@ const AppRoutes = () => (
       <Route
         path="/manager-feedback"
         element={
-          <ProtectedRoute roles={['admin']} exact>
+          <ProtectedRoute>
             <ManagerFeedback preview />
           </ProtectedRoute>
         }
