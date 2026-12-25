@@ -23,7 +23,7 @@ export default function FeedbackAdmin() {
   return <details className="p-3 border rounded-3" onToggle={e => {
     if (e.currentTarget.open) request();
   }}>
-    <summary className="fw-semibold">Manager feedback · Theri</summary>
+    <summary className="fw-semibold">Manager feedback</summary>
     <p className="mt-3">Sharing requires every trainer account to answer two questions before using TOMS. Each answer needs 10 words. Closing the form restores access and keeps responses.</p>
     {error && <p role="alert">{error}</p>}
     <div className="d-flex gap-2 align-items-center flex-wrap">

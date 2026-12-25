@@ -16,7 +16,6 @@ export default function ManagerFeedback({ preview = false }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [reveal, setReveal] = useState(false);
   const ready = questions.every(([id]) => countWords(answers[id]) >= 10);
 
   async function submit(event) {
@@ -42,18 +41,14 @@ export default function ManagerFeedback({ preview = false }) {
   return <main className="theri-page">
     <form className="theri-card" onSubmit={submit}>
       <div className="theri-scene">
-        <img src="/manager-theri.png" alt="Samantha points to herself as Vijay smiles, thinking about his answer." />
-        <span>Me · Samantha</span><span>You · Vijay</span>
+        <img src="/manager-theri.png" alt="Feedback banner" />
       </div>
       <div className="theri-body">
         <div className="theri-row">
-          <button type="button" className="theri-ticket" aria-expanded={reveal}
-            onClick={() => setReveal(!reveal)}>★ Theri · Take 01</button>
           {preview
             ? <Link to="/dashboard">← Back to dashboard</Link>
             : <button type="button" disabled={busy} onClick={logout}>Sign out</button>}
         </div>
-        {reveal && <p className="theri-secret" lang="ta-Latn">Vijay: “Manager-ku feedback-ah? Inga naan dhaan examiner!” 😎</p>}
         <h1 lang="ta-Latn">Na unakku epdi patta manager?</h1>
         <p>Tell me in your own words. Write at least 10 words per answer to continue to TOMS.</p>
         {questions.map(([id, label], index) => {

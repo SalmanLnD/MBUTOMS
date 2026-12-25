@@ -13,7 +13,7 @@
 }
 .theri-scene span:last-child { left: 73%; transform: translateX(-50%) rotate(3deg); }
 .theri-body { padding: clamp(18px, 4vw, 36px); }
-.theri-row { display: flex; justify-content: space-between; align-items: center; }
+.theri-row { display: flex; justify-content: flex-end; align-items: center; }
 .theri-row button, .theri-row a { background: transparent; color: #145551; padding: 6px 0; border: 0; font-weight: 700; font-size: 14px; text-decoration: none; }
 .theri-row .theri-ticket { text-transform: uppercase; letter-spacing: .12em; color: #96380f; }
 .theri-body h1 { font: bold clamp(29px, 5vw, 42px)/1.08 Georgia, serif; margin: 14px 0; color: #153e39; }
