@@ -79,6 +79,14 @@ const AppRoutes = () => (
     <Routes>
       <Route path="/login" element={<LoginRedirect />} />
       <Route path="/f/:slug" element={<PublicFeedbackForm />} />
+      <Route
+        path="/manager-feedback"
+        element={
+          <ProtectedRoute roles={['admin']} exact>
+            <ManagerFeedback preview />
+          </ProtectedRoute>
+        }
+      />
 
       <Route element={<OptionalAuthLayout />}>
         <Route path="/timetable" element={<Timetable />} />

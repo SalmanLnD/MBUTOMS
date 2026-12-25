@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import api from '../services/api.js';
 import './managerFeedback.css';
@@ -9,19 +10,29 @@ const questions = [
 ];
 const countWords = text => text.split(/\s+/u).filter(word => /\p{L}/u.test(word)).length;
 
-export default function ManagerFeedback() {
-  const { logout, reloadSession } = useAuth();
+export default function ManagerFeedback({ preview = false }) {
+  const { user, logout, reloadSession } = useAuth();
   const [answers, setAnswers] = useState({ growth: '', improve: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [reveal, setReveal] = useState(false);
   const ready = questions.every(([id]) => countWords(answers[id]) >= 10);
+
+  if (preview && (user?.isDemo || user?.impersonating)) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   async function submit(event) {
     event.preventDefault();
     if (busy || !ready) return;
-    setBusy(true);
     setError('');
+    setNotice('');
+    if (preview) {
+      setNotice('Preview mode — your answers were not saved.');
+      return;
+    }
+    setBusy(true);
     try {
       await api.post('/auth/manager-feedback', answers);
       await reloadSession();
@@ -42,7 +53,9 @@ export default function ManagerFeedback() {
         <div className="theri-row">
           <button type="button" className="theri-ticket" aria-expanded={reveal}
             onClick={() => setReveal(!reveal)}>★ Theri · Take 01</button>
-          <button type="button" disabled={busy} onClick={logout}>Sign out</button>
+          {preview
+            ? <Link to="/dashboard">← Back to dashboard</Link>
+            : <button type="button" disabled={busy} onClick={logout}>Sign out</button>}
         </div>
         {reveal && <p className="theri-secret" lang="ta-Latn">Vijay: “Manager-ku feedback-ah? Inga naan dhaan examiner!” 😎</p>}
         <h1 lang="ta-Latn">Na unakku epdi patta manager?</h1>
@@ -58,6 +71,7 @@ export default function ManagerFeedback() {
           </div>;
         })}
         {error && <p role="alert">{error}</p>}
+        {notice && <p role="status">{notice}</p>}
         <button className="theri-submit" disabled={!ready || busy}>{busy ? 'Saving…' : 'Submit & continue to TOMS →'}</button>
       </div>
     </form>
