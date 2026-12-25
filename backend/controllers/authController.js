@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { requiresFeedback } from './managerFeedback.js';
 import { INITIAL_TRAINER_PASSWORD } from '../constants/trainerAuth.js';
 import { isUsableTrainerOtp } from '../utils/trainerOtp.js';
 import { isImpersonationTargetVisible } from '../utils/trainerEmployment.js';
@@ -51,7 +52,7 @@ const sendSession = async (res, user, options = {}) => {
   await hydrateAcademicUser(user);
   setSessionCookie(res, generateToken(user, options.impersonator, options.demoOwner));
   res.set('Cache-Control', 'no-store');
-  return res.json(userResponse(user, options));
+  return res.json({ ...userResponse(user, options), feedbackRequired: await requiresFeedback(user, options.impersonator) });
 };
 
 export const login = async (req, res) => {
@@ -91,6 +92,7 @@ export const getMe = async (req, res) => {
   await hydrateAcademicUser(user);
   res.json({
     ...user.toObject(),
+    feedbackRequired: await requiresFeedback(user, req.impersonator),
     appVersion: APP_VERSION,
     isDemo: Boolean(req.isDemo),
     demoAccountId: req.demoAccountId || null,

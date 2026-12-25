@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { requiresFeedback } from '../controllers/managerFeedback.js';
 import { isAuthorizedRole } from '../utils/roles.js';
 import {
   APP_VERSION,
@@ -89,6 +90,15 @@ export const protect = async (req, res, next) => {
         req.user = { ...(req.user.toObject?.() || req.user), role: 'admin', isDemo: true };
       }
     } else attachManagerEditNotifier(req, res);
+    if (!req.allowPasswordResetSession && !req.feedbackSubmission) {
+      try {
+        if (await requiresFeedback(req.user, req.impersonator)) {
+          return res.status(403).json({ code: 'MANAGER_FEEDBACK_REQUIRED', message: 'Complete manager feedback to continue.' });
+        }
+      } catch (error) {
+        return next(error);
+      }
+    }
     if (getAcademicTermContext()?.repositories) await hydrateAcademicUser(req.user);
     next();
   } catch {

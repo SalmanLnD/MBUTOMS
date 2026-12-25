@@ -32,6 +32,7 @@ const buildUserData = (data) => ({
   email: data.email,
   role: data.role === 'demo' ? 'admin' : data.role,
   accountRole: data.role,
+  feedbackRequired: Boolean(data.feedbackRequired),
   isDemo: Boolean(data.isDemo || data.role === 'demo'),
   demoAccountId: data.demoAccountId || (data.role === 'demo' ? data._id : null),
   trainer: resolveLinkedTrainerId(data.trainer),
@@ -91,7 +92,7 @@ export const AuthProvider = ({ children }) => {
   }, [loadUser]);
 
   useEffect(() => {
-    if (!loading) void syncDeviceSession(user);
+    if (!loading && !user?.feedbackRequired) void syncDeviceSession(user);
   }, [loading, user]);
 
   useEffect(() => {
@@ -107,6 +108,8 @@ export const AuthProvider = ({ children }) => {
             code: 'SESSION_EXPIRED',
             message: 'Your session has expired. Please sign in again to continue with your updated access.',
           });
+        } else if (fresh._id === user._id && Boolean(fresh.feedbackRequired) !== user.feedbackRequired) {
+          applySession(fresh);
         }
       } catch {
         // Handled by the API interceptor when a stored token is invalid.
@@ -118,13 +121,15 @@ export const AuthProvider = ({ children }) => {
     };
 
     window.addEventListener('focus', onFocus);
+    window.addEventListener('toms-feedback-required', onFocus);
     const intervalId = window.setInterval(validateSession, 5 * 60 * 1000);
 
     return () => {
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('toms-feedback-required', onFocus);
       window.clearInterval(intervalId);
     };
-  }, [loading, user]);
+  }, [loading, user, applySession]);
 
   const login = useCallback(async (email, password) => {
     const data = await loginApi({ email, password });
@@ -206,6 +211,7 @@ export const AuthProvider = ({ children }) => {
     stopImpersonation,
     fetchImpersonationTargets,
     completePasswordReset,
+    reloadSession: loadUser,
     resetPasswordApi,
   }), [
     user,
@@ -220,6 +226,7 @@ export const AuthProvider = ({ children }) => {
     stopImpersonation,
     fetchImpersonationTargets,
     completePasswordReset,
+    loadUser,
   ]);
 
   return (

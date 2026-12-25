@@ -8,13 +8,19 @@ import {
   impersonateUser,
   stopImpersonation,
 } from '../controllers/authController.js';
-import { protect, allowPasswordResetSession } from '../middleware/auth.js';
+import { protect, allowPasswordResetSession, authorizeExact } from '../middleware/auth.js';
+import { allowFeedback, submitFeedback, manageFeedback } from '../controllers/managerFeedback.js';
 import { loginRateLimit } from '../middleware/loginRateLimit.js';
 import { validate } from '../middleware/validate.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { loginValidation } from '../utils/validators.js';
 
 const router = express.Router();
+
+router.post('/manager-feedback', allowFeedback, protect, authorizeExact('trainer'), asyncHandler(submitFeedback));
+router.route('/manager-feedback')
+  .get(protect, authorizeExact('admin'), asyncHandler(manageFeedback))
+  .put(protect, authorizeExact('admin'), asyncHandler(manageFeedback));
 
 router.post('/login', loginRateLimit, loginValidation, validate, asyncHandler(login));
 router.post('/reset-password', allowPasswordResetSession, protect, asyncHandler(resetPassword));

@@ -23,10 +23,13 @@ import {
 import { getDashboardStats } from '../services/dashboardService.js';
 import { getErrorMessage } from '../utils/helpers.js';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import FeedbackAdmin from '../components/FeedbackAdmin.jsx';
 
 ChartJS.register(CategoryScale, LinearScale, ArcElement, Title, Tooltip, Legend);
 
 const Dashboard = () => {
+  const { user } = useAuth();
   const { isDark } = useTheme();
   const chartText = isDark ? '#b3c4cf' : '#526570';
   const [stats, setStats] = useState(null);
@@ -69,6 +72,7 @@ const Dashboard = () => {
 
   return (
     <div className="spatial-stack">
+      {user?.role === 'admin' && !user.isDemo && !user.impersonating && <FeedbackAdmin />}
       <div className="bento-grid dashboard-stats">
         <div className="bento-cell bento-span-4">
           <StatCard title="Total Trainers" value={cards?.totalTrainers} icon={<TrainerIcon size={24} />} accent="teal" />

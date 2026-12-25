@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../../models/User.js';
+import AppSetting from '../../models/AppSetting.js';
 import { protect } from '../../middleware/auth.js';
 import { login } from '../../controllers/authController.js';
 import { APP_VERSION, SESSION_APP_VERSION } from '../../utils/sessionVersion.js';
@@ -12,6 +13,7 @@ test('security migration rejects old sessions and accepts only current valid ses
   process.env.JWT_SECRET = 'patch-session-test-only';
   t.after(() => { secret === undefined ? delete process.env.JWT_SECRET : process.env.JWT_SECRET = secret; });
   let active = true;
+  t.mock.method(AppSetting, 'exists', async () => null);
   t.mock.method(User, 'findById', () => ({ select: async () => ({ _id: 'test-user', role: 'trainer', isActive: active, sessionVersion: 3 }) }));
   const app = express();
   app.get('/session', protect, (req, res) => res.json({ id: req.user._id, version: APP_VERSION }));

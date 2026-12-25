@@ -59,7 +59,21 @@ const HomeRedirect = () => {
   return <Navigate to={user ? '/dashboard' : '/timetable'} replace />;
 };
 
-const App = () => (
+const ManagerFeedback = lazy(() => import('./pages/ManagerFeedback.jsx'));
+
+const App = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingSpinner fullPage message="Checking session..." />;
+  if (user?.feedbackRequired && !needsPasswordReset(user)) {
+    return <Suspense fallback={<LoadingSpinner fullPage message="Loading feedback..." />}>
+      <ManagerFeedback key={user._id} />
+      <SessionExpiredModal />
+    </Suspense>;
+  }
+  return <AppRoutes />;
+};
+
+const AppRoutes = () => (
   <AcademicTermProvider>
     <Suspense fallback={<LoadingSpinner fullPage message="Loading page..." />}>
     <Routes>

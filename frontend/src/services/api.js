@@ -86,6 +86,9 @@ api.interceptors.response.use(
     const config = error.config;
     const status = error.response?.status;
     const hadToken = Boolean(cachedUser());
+    if (error.response?.data?.code === 'MANAGER_FEEDBACK_REQUIRED') {
+      window.dispatchEvent(new Event('toms-feedback-required'));
+    }
     const isLoginRequest = isAuthLoginRequest(config);
     if (status === 409 && error.response?.data?.code === 'ACADEMIC_TERM_STALE') {
       window.dispatchEvent(new Event('toms-academic-stale'));
