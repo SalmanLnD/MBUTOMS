@@ -34,8 +34,8 @@ export default function FeedbackAdmin() {
       <Link className="btn btn-outline-secondary" to="/manager-feedback">Open form</Link>
       {data && <span role="status">{data.open ? 'Open' : 'Closed'} · {data.responses.length} responses</span>}
     </div>
-    {data?.responses.map(({ name, growth, improve }, index) => <article className="mt-3 border-top pt-3 text-break" key={index}>
-      <strong>{name}</strong>
+    {data?.responses.map(({ name, growth, improve, guest }, index) => <article className="mt-3 border-top pt-3 text-break" key={index}>
+      <strong>{name}</strong>{guest && <span className="badge text-bg-secondary ms-2">Guest</span>}
       <p style={{ whiteSpace: 'pre-wrap' }}><b>Growth</b> — {growth}</p>
       <p style={{ whiteSpace: 'pre-wrap' }}><b>What to improve</b> — {improve}</p>
     </article>)}

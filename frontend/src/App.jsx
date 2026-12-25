@@ -61,6 +61,13 @@ const HomeRedirect = () => {
 
 const ManagerFeedback = lazy(() => import('./pages/ManagerFeedback.jsx'));
 
+const ManagerFeedbackRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingSpinner fullPage message="Checking session..." />;
+  if (!user) return <ManagerFeedback guest />;
+  return <ManagerFeedback preview />;
+};
+
 const App = () => {
   const { user, loading } = useAuth();
   if (loading) return <LoadingSpinner fullPage message="Checking session..." />;
@@ -79,14 +86,7 @@ const AppRoutes = () => (
     <Routes>
       <Route path="/login" element={<LoginRedirect />} />
       <Route path="/f/:slug" element={<PublicFeedbackForm />} />
-      <Route
-        path="/manager-feedback"
-        element={
-          <ProtectedRoute>
-            <ManagerFeedback preview />
-          </ProtectedRoute>
-        }
-      />
+      <Route path="/manager-feedback" element={<ManagerFeedbackRoute />} />
 
       <Route element={<OptionalAuthLayout />}>
         <Route path="/timetable" element={<Timetable />} />
