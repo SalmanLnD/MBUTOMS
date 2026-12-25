@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import User from '../../models/User.js';
+import AppSetting from '../../models/AppSetting.js';
 import jwt from 'jsonwebtoken';
 import { resetPassword, logout, login } from '../../controllers/authController.js';
 import { protect } from '../../middleware/auth.js';
@@ -19,6 +20,7 @@ test('existing shorter passwords remain valid when the user is not resetting', a
   const user = { _id: 'existing', isActive: true, role: 'trainer', sessionVersion: 1, mustResetPassword: false, matchPassword: async value => value === 'old123' };
   const query = { populate() { return this; }, then(resolve, reject) { return Promise.resolve(user).then(resolve, reject); } };
   t.mock.method(User, 'findOne', () => query);
+  t.mock.method(AppSetting, 'exists', async () => null);
   const res = { cookie() { this.cookieSet = true; }, set() {}, json(body) { this.body = body; }, status(code) { this.code = code; return this; } };
   await login({ body: { email: 'existing@example.test', password: 'old123' } }, res);
   assert.equal(res.cookieSet, true); assert.equal(res.body.mustResetPassword, false);

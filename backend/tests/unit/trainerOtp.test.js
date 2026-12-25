@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createTrainerOtp, isUsableTrainerOtp } from '../../utils/trainerOtp.js';
 import { login } from '../../controllers/authController.js';
 import User from '../../models/User.js';
+import AppSetting from '../../models/AppSetting.js';
 
 test('trainer OTP is six digits and expires after 24 hours', () => {
   const now = new Date('2026-11-03T00:00:00Z');
@@ -23,6 +24,7 @@ test('OTP login is consumed once and produces only an HttpOnly session cookie', 
     otpExpiresAt: new Date(Date.now() + 60000), otpAttempts: 0, matchPassword: async value => value === '123456' };
   const chain = { populate() { return this; }, then(resolve, reject) { return Promise.resolve(user).then(resolve, reject); } };
   t.mock.method(User, 'findOne', () => chain);
+  t.mock.method(AppSetting, 'exists', async () => null);
   t.mock.method(User, 'updateOne', async (filter, update) => {
     if (update.$inc) { user.otpAttempts++; return { modifiedCount: user.otpExpiresAt ? 1 : 0 }; }
     if (!user.otpExpiresAt) return { modifiedCount: 0 };
