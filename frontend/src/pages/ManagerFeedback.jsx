@@ -55,7 +55,7 @@ export default function ManagerFeedback({ preview = false }) {
         </div>
         {reveal && <p className="theri-secret" lang="ta-Latn">Vijay: “Manager-ku feedback-ah? Inga naan dhaan examiner!” 😎</p>}
         <h1 lang="ta-Latn">Na unakku epdi patta manager?</h1>
-        <p>Tell me in your own words. Write at least 10 words per answer to continue to TOMS. Admins can see your name with your answers.</p>
+        <p>Tell me in your own words. Write at least 10 words per answer to continue to TOMS.</p>
         {questions.map(([id, label], index) => {
           const count = countWords(answers[id]);
           return <div className="theri-question" key={id}>
