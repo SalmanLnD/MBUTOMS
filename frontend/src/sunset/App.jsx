@@ -1,27 +1,43 @@
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import farewell from './sallu-farewell.mp3';
+import invitation from './sallu-invitation.mp3';
 import './sunset.css';
 
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Dawat+Mahal&query_place_id=ChIJWYLEbN_1qTsRq_7cLYKbE0M';
-const messages = [
-  "Bye-bye, my TOMS family. TOMS closed on 28 December 2026. From your first class of the morning to the last tracker update at 6 PM, I loved being part of your day. I'll miss you all.",
-  "I do have some happy news, though! I invite you to my wedding. Join Salman and Arshiya on Sunday, 3 January 2027, at 11:30 in the morning, at Dawat Mahal, Pallapatti. Your presence and duas would mean the world to us."
-];
-
-function SoundIcon({ on }) {
-  return <span aria-hidden="true" className="sound-symbol">{on ? 'Ⅱ' : '♪'}</span>;
-}
 
 function App() {
   const [slide, setSlide] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
+  const [playback, setPlayback] = useState('idle');
+  const audio = useRef(null);
   const main = useRef(null);
   const first = useRef(true);
-  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-  const change = (next) => {
-    if (canSpeak) window.speechSynthesis.cancel();
-    setSpeaking(false);
+  const wedding = slide === 1;
+  const speaking = playback === 'playing';
+  const stop = useCallback(() => {
+    audio.current?.pause();
+    audio.current = null;
+    setPlayback('idle');
+  }, []);
+  const change = useCallback((next) => {
+    stop();
     setSlide(next);
+  }, [stop]);
+  const speak = () => {
+    if (audio.current) return stop();
+    const clip = new Audio(wedding ? invitation : farewell);
+    audio.current = clip;
+    const finish = state => {
+      // A previous play request can settle after a slide change or replay.
+      if (audio.current !== clip) return;
+      audio.current = null;
+      setPlayback(state);
+    };
+    clip.onended = () => finish('idle');
+    clip.onerror = () => finish('error');
+    setPlayback('playing');
+    clip.play().catch(() => finish('error'));
   };
+  useEffect(() => () => audio.current?.pause(), []);
   useEffect(() => {
     const onKey = event => {
       if (event.altKey || event.ctrlKey || event.metaKey || ['INPUT','TEXTAREA'].includes(event.target?.tagName)) return;
@@ -32,25 +48,12 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canSpeak]);
+  }, [change]);
   useEffect(() => {
     if (!first.current) main.current?.focus({preventScroll: true});
     first.current = false;
     window.scrollTo({top: 0, behavior: 'instant'});
   }, [slide]);
-  useEffect(() => () => { if (canSpeak) window.speechSynthesis.cancel(); }, [canSpeak]);
-  const speak = () => {
-    if (!canSpeak) return;
-    if (speaking) { window.speechSynthesis.cancel(); setSpeaking(false); return; }
-    const utterance = new SpeechSynthesisUtterance(messages[slide]);
-    const voices = window.speechSynthesis.getVoices();
-    const voice = voices.find(v => v.lang === 'en-IN') || voices.find(v => v.lang === 'en-GB');
-    if (voice) utterance.voice = voice;
-    utterance.lang = 'en-IN'; utterance.rate = slide === 0 ? .88 : .96; utterance.pitch = slide === 0 ? .88 : 1.04;
-    utterance.onend = utterance.onerror = () => setSpeaking(false);
-    setSpeaking(true); window.speechSynthesis.speak(utterance);
-  };
-  const wedding = slide === 1;
   return (
     <div className={`sunset ${wedding ? 'sunset--wedding' : 'sunset--farewell'}`}>
       <div className="scene-grain" aria-hidden="true"/>
@@ -59,7 +62,10 @@ function App() {
       </div>
       <header className="sunset-header">
         <div className="wordmark"><img src="/toms.svg" alt="" width="32" height="32"/><span>TOMS</span></div>
-        {canSpeak && <button className="sound-button" type="button" onClick={speak} aria-pressed={speaking}><SoundIcon on={speaking}/>{speaking ? 'Stop' : 'Listen to Sallu'}</button>}
+        <button className="sound-button" type="button" onClick={speak}>
+          <span aria-hidden="true" className="sound-symbol">{speaking ? '■' : '♪'}</span>
+          <span aria-live="polite">{speaking ? 'Stop' : playback === 'error' ? 'Retry audio' : 'Listen to Sallu'}</span>
+        </button>
       </header>
       <main key={slide} ref={main} tabIndex={-1} className="scene-main" aria-label={wedding ? 'Wedding invitation' : 'TOMS farewell'}>
         {!wedding ? <>
