@@ -1,0 +1,91 @@
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; font-synthesis:none; color-scheme:dark; background:#0c1729; --serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box} body{margin:0;min-width:280px} button,a{-webkit-tap-highlight-color:transparent} button{font:inherit;cursor:pointer} a{color:inherit} button:focus-visible,a:focus-visible{outline:3px solid #dfbc77;outline-offset:5px} .scene-main:focus{outline:none}
+.sunset{min-height:100svh;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:clamp(18px,3vw,36px) clamp(16px,4vw,48px) 14px;transition:background .75s,color .75s;color:#edf0f5}
+.sunset--farewell{background:radial-gradient(ellipse at 50% 25%,#293e57 0%,#182b43 27%,#101d31 56%,#0b1423 100%)}
+.scene-grain{position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.11;background-image:repeating-linear-gradient(45deg,transparent 0 2px,#b4bdc61a 2px 3px,transparent 3px 8px)}
+.scene-decoration{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.scene-decoration i{position:absolute;left:var(--x);top:var(--y);width:2px;height:2px;border-radius:50%;background:#b0c7dc;opacity:.28;box-shadow:0 0 9px #b7d0e5;animation:shimmer 5s ease-in-out infinite;animation-delay:calc(var(--i)*-.31s)}
+@keyframes shimmer{50%{opacity:.62;transform:translateY(-6px)}}
+.sunset-header{width:100%;max-width:1160px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.wordmark{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:750;letter-spacing:3px}.wordmark img{border-radius:8px;object-fit:contain}.sound-button{border:1px solid #bbc9dc34;color:#d9e2ee;background:#9fb5d110;border-radius:100px;padding:9px 14px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}.sound-button:hover{background:#9fb5d126}.sound-symbol{font-size:17px;line-height:1}
+.scene-main{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;margin:auto;max-width:1040px;animation:sceneIn .65s cubic-bezier(.2,.7,.25,1) both}
+@keyframes sceneIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.farewell-stage{position:relative;width:min(100%,520px);height:clamp(240px,37vh,330px);margin:0 auto;display:grid;place-items:center;isolation:isolate}
+.halo{position:absolute;inset:8% 5% 0;background:radial-gradient(ellipse,#d9e1e51c 0%,#94b9d318 36%,transparent 70%);filter:blur(7px);z-index:-1}
+.moon{position:absolute;width:86px;height:86px;right:14%;top:5%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#b9cad8,#8aa1b6);opacity:.12;box-shadow:0 0 50px #abbfd4;z-index:-1}
+.sad-sallu{width:316px;height:316px;position:relative;z-index:2;transform-origin:center bottom;filter:drop-shadow(0 15px 19px #03101b99);animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(1px) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.5deg)}}
+.stage-floor{position:absolute;z-index:1;bottom:1%;left:17%;right:17%;height:23px;border-radius:50%;background:#030a13b3;filter:blur(10px)}
+.speech-card{position:relative;text-align:center;max-width:540px;width:100%;border:1px solid #b9cce02b;border-radius:26px;background:linear-gradient(160deg,#ffffff0c,#121d30c9);padding:24px 35px;box-shadow:0 20px 65px #0003;backdrop-filter:blur(14px)}
+.speech-card:before{content:"";position:absolute;width:17px;height:17px;top:-9px;left:calc(50% - 8px);border-left:1px solid #b9cce02b;border-top:1px solid #b9cce02b;background:#243951;transform:rotate(45deg);z-index:-1}
+.speaker{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:750;letter-spacing:2px;text-transform:uppercase;color:#cad7e4}.speaker span{width:7px;height:7px;display:inline-block;border-radius:50%;background:#77a3ae;box-shadow:0 0 11px #a5d7e3}
+h1,h2,p{margin:0}.scene-main h1{font-family:var(--serif);font-weight:400;font-size:clamp(32px,5.5vw,55px);line-height:1.02;letter-spacing:-1.8px;margin:13px 0 15px}.scene-main h1 em{font-weight:400;color:#b1cad6}.date-rule{display:flex;justify-content:center;align-items:center;gap:10px;color:#c4d2e2;font-size:11px;font-weight:650;letter-spacing:1.3px;text-transform:uppercase;margin:4px 0 16px}.date-rule span{width:25px;height:1px;background:#b9cce047}
+.speech-card p{max-width:450px;margin:auto;color:#c9d4df;font-size:clamp(14px,1.6vw,16px);line-height:1.6}.speech-card .last-line{margin-top:11px;color:#f0f3f6;font-family:var(--serif);font-size:19px;font-style:italic}.last-line span{color:#c1d9e3}
+.primary-action{display:flex;align-items:center;justify-content:center;gap:15px;margin:19px 0 10px;background:#e2edf1;border:1px solid #e2edf1;border-radius:100px;padding:13px 22px;color:#172a39;font-size:13px;font-weight:750;box-shadow:0 7px 25px #02071242;transition:transform .2s,background .2s}.primary-action:hover{transform:translateY(-2px);background:#fff}.primary-action span{font-size:20px;line-height:1}
+.scene-navigation{display:flex;justify-content:center;align-items:center;gap:12px;margin:9px 0 9px}.scene-navigation button{display:flex;align-items:center;gap:6px;color:#98aabd;border:0;background:none;padding:6px 0;font-size:11px;font-weight:600}.scene-navigation button>span{display:block;width:7px;height:7px;background:#9eb0bd55;border-radius:100%;transition:width .25s,background .25s}.scene-navigation button[aria-current] {color:#e0ecf5}.scene-navigation button[aria-current]>span{width:16px;background:#d0e2ec;border-radius:6px}.nav-line{width:20px;height:1px;background:#a8bdcf45}
+.sunset footer{font-family:var(--serif);font-style:italic;font-size:12px;letter-spacing:.3px;color:#9aafbf;padding-bottom:1px}.sunset footer span{color:inherit;margin-left:3px}
+.sunset--wedding{color:#203c30;color-scheme:light;background:radial-gradient(ellipse at 50% 25%,#fffaf0 0%,#fcf2df 44%,#ebdfc3 100%)}
+.sunset--wedding:before,.sunset--wedding:after{content:"";position:absolute;pointer-events:none;z-index:-1;width:60vw;height:60vw;max-width:540px;max-height:540px;top:-35vw;border-radius:50%;border:1px solid #b99b5936;box-shadow:0 0 0 17px #a78d4e10,0 0 0 55px #b99b5911,0 0 0 70px #b99b5911}.sunset--wedding:before{left:-20vw}.sunset--wedding:after{right:-20vw}
+.sunset--wedding .scene-decoration i{width:3px;height:3px;background:#b28a41;box-shadow:0 0 8px #e8bc66;opacity:.4}
+.sunset--wedding .wordmark{color:#345344}.sunset--wedding .sound-button{background:#fff9e7;border-color:#ab8c5466;color:#375749}.sunset--wedding .sound-button:hover{background:white}
+.wedding-card{position:relative;width:100%;max-width:930px;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-rows:auto auto;gap:0;align-items:center;overflow:hidden;margin:24px auto 0;padding:36px 40px 26px;border:1px solid #b39a5c;border-radius:26px;background:linear-gradient(145deg,#fffdf4,#fffaed 50%,#f5edd7);box-shadow:0 19px 70px #4b402322;isolation:isolate}
+.wedding-card:before{content:"";position:absolute;inset:8px;border:1px solid #bc9d666c;border-radius:19px;pointer-events:none;z-index:3}.wedding-card:after{content:"";position:absolute;width:220px;height:220px;top:-125px;left:-125px;border-radius:50%;border:1px solid #ae914f66;box-shadow:0 0 0 7px #b8985630,0 0 0 27px #b8985617;z-index:-1}
+.wedding-ornament{position:absolute;color:#a68749;font-size:25px;z-index:4;text-shadow:0 0 7px #fffce4}.ornament-top{top:-7px;left:calc(50% - 12px)}.ornament-bottom{bottom:-7px;left:calc(50% - 12px)}
+.wedding-copy{text-align:center;padding:14px 8px 20px;position:relative;z-index:1}.wedding-copy .speaker{color:#657e5e}.wedding-copy .speaker span{background:#5a845d;box-shadow:none}.happy-lead{font-size:14px;color:#8e6c3b;font-weight:650;margin-top:15px;line-height:1.4}
+.wedding-copy h1{font-size:clamp(38px,5vw,62px);color:#1e4937;line-height:1.02;margin:15px 0 18px;letter-spacing:-2.1px}.wedding-copy h1 em{color:#ad4a3b}.flourish{display:flex;align-items:center;justify-content:center;gap:10px;color:#a4874d;margin:13px 0}.flourish i{display:block;width:53px;height:1px;background:linear-gradient(90deg,transparent,#ad9055)}.flourish i:last-child{transform:rotate(180deg)}
+.couple-names{font-family:var(--serif);color:#315b46;font-size:clamp(23px,3.2vw,34px);font-weight:400;letter-spacing:-.6px}.couple-names span{font-size:.8em;color:#ac864b;font-style:italic}
+.blessing{font-size:14px;line-height:1.6;color:#637260;margin:13px auto 0;max-width:265px}
+.wedding-visual{position:relative;height:clamp(280px,42vh,410px);display:grid;align-items:end;justify-items:center;isolation:isolate}
+.arch{position:absolute;inset:1% 7% 4%;border-radius:48% 48% 7px 7px;background:linear-gradient(145deg,#d9c798,#e3d8b7 25%,#aab6a1 61%,#789280);border:1px solid #b49a62;box-shadow:inset 0 0 0 7px #f6ead3,inset 0 0 0 8px #bf9e59,0 10px 30px #a08c5e29;z-index:-2}
+.arch-inner{position:absolute;inset:6% 11% 8%;border-radius:48% 48% 0 0;border:1px solid #f7df9f;z-index:-1;background:radial-gradient(ellipse at 50% 45%,#fff8e89c,transparent 78%)}.wedding-couple{position:relative;width:113%;height:100%;object-fit:contain;object-position:center bottom;z-index:2;filter:drop-shadow(0 10px 8px #42534042);animation:coupleIn .85s .12s both cubic-bezier(.2,.7,.3,1)}
+@keyframes coupleIn {from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.wedding-platform{position:absolute;width:84%;height:18px;bottom:2%;background:#46534347;filter:blur(8px);border-radius:100%;z-index:1}
+.event-details{grid-column:1/-1;position:relative;display:grid;grid-template-columns:128px 1fr auto;align-items:center;gap:21px;max-width:680px;width:100%;margin:22px auto 0;padding:18px 21px;border-top:1px solid #b79b5e62;border-bottom:1px solid #b79b5e62;background:#e9e1ca43}
+.event-date{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;border-right:1px solid #b9a16a70;padding-right:18px;color:#815d32}.event-date span{font-size:10px;letter-spacing:1.1px;font-weight:700}.event-date strong{font-family:var(--serif);font-size:52px;color:#345b46;font-weight:400;line-height:1;letter-spacing:-2px}.event-info p{font-size:13px;color:#596c58;margin:2px 0}.event-info h2{font-family:var(--serif);font-size:24px;color:#254b3a;font-weight:400}.map-link{display:inline-block;margin:7px 0 0;color:#365f47;text-decoration:none;border-bottom:1px solid #527d63;font-size:12px;font-weight:700;padding:2px 0}
+.qr-link{display:flex;flex-direction:column;align-items:center;gap:4px;color:#5f755f;font-size:10px;font-weight:650;text-decoration:none}.qr-link img{display:block;border-radius:5px;max-width:100%;height:auto;background:white;box-shadow:0 1px 9px #5e674a14;image-rendering:auto}
+.wedding-back{color:#f9f3e3;background:#315c46;border-color:#315c46;margin-top:17px;box-shadow:0 7px 20px #5b6c4029}.wedding-back:hover{color:white;background:#214d38}.sunset--wedding .scene-navigation button{color:#7c8167}.sunset--wedding .scene-navigation button[aria-current]{color:#31533e}.sunset--wedding .scene-navigation button>span{background:#a6977477}.sunset--wedding .scene-navigation button[aria-current]>span{background:#315c46}.sunset--wedding .nav-line{background:#ae9b654a}.sunset--wedding footer{color:#777657}
+@media(max-width:640px){.sunset{padding:15px 15px 12px}.wordmark{font-size:12px;letter-spacing:2.5px}.sound-button{font-size:11px;padding:8px 11px}.farewell-stage{height:250px}.sad-sallu{scale:.78;transform-origin:center center}.stage-floor{bottom:8%}.speech-card{padding:20px 16px 19px;border-radius:21px}.scene-main h1{letter-spacing:-1.1px}.speech-card .date-rule{font-size:10px}.speech-card p{line-height:1.53}.primary-action{font-size:12px;margin-top:15px;padding:12px 16px}.wedding-card{grid-template-columns:1fr;padding:22px 18px 16px;margin-top:20px;border-radius:20px}.wedding-card:before{inset:6px;border-radius:14px}.wedding-copy{padding:9px 4px 8px}.happy-lead{margin-top:11px;font-size:12px}.wedding-copy h1{font-size:42px;line-height:1.02;margin:11px 0;letter-spacing:-1.3px}.flourish{margin:9px 0}.couple-names{font-size:25px}.blessing{margin-top:8px;font-size:12px;line-height:1.5}.wedding-visual{height:260px;max-width:320px;width:100%;margin:auto}.event-details{grid-template-columns:67px 1fr 82px;gap:10px;padding:12px 0;margin-top:9px}.event-date{padding-right:7px}.event-date strong{font-size:40px}.event-date span{font-size:8px;letter-spacing:.25px}.event-info h2{font-size:18px}.event-info p{font-size:11px}.map-link{font-size:10px;margin-top:4px}.qr-link{font-size:8px}.qr-link img{width:78px;height:78px}.wedding-back{margin-top:12px}.scene-navigation{margin:6px 0 5px}.wedding-platform{bottom:3%}}
+@media(max-width:355px){.event-details{grid-template-columns:58px 1fr 65px;gap:7px}.qr-link img{width:64px;height:64px}.wedding-card{padding-inline:13px}.event-info h2{font-size:16px}.wedding-copy h1{font-size:36px}.primary-action{font-size:11px;gap:9px}.wordmark img{width:25px;height:25px}}
+@media(min-width:641px) and (max-height:770px){.farewell-stage{height:250px}.sad-sallu{scale:.78}.speech-card{padding:18px 28px}.scene-main h1{font-size:clamp(30px,4.5vw,48px)}.wedding-card{padding:24px 35px 18px;margin-top:15px}.wedding-visual{height:275px}.event-details{margin-top:10px;padding:12px 16px}.wedding-copy h1{font-size:48px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Keep the location code large enough to scan, including on narrow displays. */
+.qr-link img{image-rendering:pixelated}
+@media(max-width:640px){.event-details{grid-template-columns:64px minmax(0,1fr) 101px;gap:8px}.qr-link img{width:100px;height:100px}.event-info{min-width:0}.event-info h2{overflow-wrap:normal}.qr-link span{font-size:9px}}
+@media(max-width:360px){.event-details{grid-template-columns:58px minmax(0,1fr);gap:10px}.qr-link{grid-column:1/-1;justify-self:center}.qr-link img{width:124px;height:124px}.event-info h2{font-size:20px}}
+/* Keep Sallu fully inside his stage at every viewport height. */
+.farewell-stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:clamp(240px,35svh,322px)}
+.sad-sallu{align-self:center;transform-origin:center;scale:min(.97,calc(34svh / 316px))}
+.stage-floor{bottom:5%;left:25%;right:25%;height:14px}
+.moon{width:74px;height:74px;right:10%;background:transparent;box-shadow:inset -13px -8px 1px 0 #d9e6f5;transform:rotate(18deg);opacity:.5;filter:drop-shadow(0 0 14px #97ccf2ad)}
+.scene-decoration i:nth-child(4n){width:11px;height:11px;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%)}
+.speech-card:before{clip-path:polygon(0 0,100% 0,0 100%);background:#23354b}
+.wedding-card{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)}
+.wedding-visual{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.wedding-couple{min-height:0}
+.wedding-copy .happy-lead{color:#806034}
+.sunset--wedding .scene-navigation button,.sunset--wedding footer{color:#5c644e}
+.wedding-card:after{box-shadow:0 0 0 7px #b8985630,0 0 0 27px #b8985617,0 0 0 34px #b8985615}
+@media(min-width:641px) and (max-height:820px){
+  .sunset{padding-top:15px;padding-bottom:9px}
+  .farewell-stage{height:232px}
+  .sad-sallu{scale:.71}
+  .wedding-visual{height:265px}
+  .scene-navigation{margin:4px 0}
+  .event-details{padding:9px 16px}
+  .primary-action{margin-top:13px}
+}
+@media(max-width:640px){
+  .wedding-card{grid-template-columns:minmax(0,1fr)}
+  .farewell-stage{height:245px}
+  .sad-sallu{scale:.76}
+  .moon{width:57px;height:57px;right:7%;top:4%;box-shadow:inset -10px -6px 1px 0 #d9e6f5}
+  .date-rule{letter-spacing:.9px;gap:7px}
+  .date-rule span{width:15px}
+  .wedding-visual{height:clamp(200px,28svh,250px)}
+  .wedding-card{margin-top:12px}
+  .wedding-copy{padding-top:4px}
+  .event-details{margin-top:11px}
+  .event-date span{letter-spacing:0;font-size:8px}
+  .sunset--wedding .scene-navigation,.sunset--wedding footer{display:none}
+  .sunset--wedding .wedding-back{margin:12px 0 0}
+}

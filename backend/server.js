@@ -1,20 +1,6 @@
 import dotenv from 'dotenv';
-import app from './app.js';
-import connectDB from './config/db.js';
-import { startScheduledNotifications } from './services/scheduledNotifications.js';
-
+import app from './sunsetApp.js';
 dotenv.config();
-
-const PORT = process.env.PORT || 5000;
-
-connectDB({ runStartup: true })
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`TOMS server running on port ${PORT}`);
-      startScheduledNotifications();
-    });
-  })
-  .catch((error) => {
-    console.error(`MongoDB connection error: ${error.message}`);
-    process.exit(1);
-  });
+// Do not connect to MongoDB or start scheduled services during the sunset.
+const port = process.env.PORT || 5000;
+app.listen(port, () => console.log(`TOMS farewell API health probe listening on ${port}`));
