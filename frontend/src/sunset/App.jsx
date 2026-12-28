@@ -1,5 +1,4 @@
 import { useEffect, useState, useRef } from 'react';
-import { spriteFrameStyle } from './salluSpriteStyle.js';
 import './sunset.css';
 
 const MAP = 'https://www.google.com/maps/search/?api=1&query=Dawat+Mahal&query_place_id=ChIJWYLEbN_1qTsRq_7cLYKbE0M';
@@ -68,7 +67,7 @@ function App() {
             <div className="halo" aria-hidden="true"/>
             <div className="moon" aria-hidden="true"/>
             <div className="sad-sallu" role="img" aria-label="Sallu looking sad with folded hands">
-              <div style={spriteFrameStyle('reactions', 12, 316)} className="sad-sprite"/>
+              <div className="sad-sprite" />
             </div>
             <div className="stage-floor" aria-hidden="true"/>
           </div>
@@ -94,7 +93,7 @@ function App() {
             <div className="wedding-visual">
               <div className="arch" aria-hidden="true"/>
               <div className="arch-inner" aria-hidden="true"/>
-              <img className="wedding-couple" src="/images/sunset/wedding-couple.png" alt="Sallu in an ivory sherwani beside his bride wearing a tomato-red saree"/>
+              <div className="wedding-couple" role="img" aria-label="Sallu in an ivory sherwani beside his bride wearing a tomato-red saree" />
               <div className="wedding-platform" aria-hidden="true"/>
             </div>
             <div className="event-details">
